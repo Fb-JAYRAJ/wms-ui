@@ -1,0 +1,48 @@
+# Warehouse Management System — UI
+
+Frontend scaffold for the Warehouse Management System built with Vite, React, TypeScript, Mantine, TanStack Query, React Router, and Recharts.
+
+- Specification: [Design_Round.md](./Design_Round.md)
+- API contract: [API_CONTRACT.md](./API_CONTRACT.md)
+- Design decisions: [DESIGN.md](./DESIGN.md)
+- Token storage trade-off notes: [DESIGN_NOTES.md](./DESIGN_NOTES.md)
+
+## Runtime Requirements
+
+- Node.js 22 (`>=22.12.0 <23`, pinned in `package.json` and `.nvmrc`)
+
+## Environment Variables
+
+Copy `.env.example` to `.env.local` for local development (never commit secrets or passwords):
+
+- `VITE_API_BASE_URL` (fallback: `REACT_APP_API_BASE_URL`, fallback: `http://127.0.0.1:8000`)
+- `HOST` (default: `127.0.0.1`)
+- `PORT` (default: `5173`)
+- `EVAL_ADMIN_USERNAME`, `EVAL_ADMIN_PASSWORD`
+- `EVAL_AUDITOR_USERNAME`, `EVAL_AUDITOR_PASSWORD`
+- `EVAL_TECHNICIAN_USERNAME`, `EVAL_TECHNICIAN_PASSWORD`
+
+Demo usernames: `demo_admin`, `demo_auditor`, `demo_technician` (passwords are supplied via `EVAL_*` environment variables and never stored in this repository).
+
+## Commands
+
+```bash
+npm install
+npm start       # Starts Vite dev server on $HOST:$PORT (default 127.0.0.1:5173)
+npm run build   # Type-checks and builds production bundle into dist/
+npm test        # Runs Vitest unit and component tests
+```
+
+## Test Coverage & Known Untested Behaviour
+
+- **Covered by `npm test` (Vitest + Testing Library)**:
+  - `vite.config.ts` `HOST`/`PORT` binding and `VITE_API_BASE_URL` / `REACT_APP_API_BASE_URL` / default URL resolution
+  - `ApiError` normalisation for contract errors and malformed/network failures
+  - Typed API client JWT attachment, single-flight `401` token refresh + retry, and automatic logout on refresh failure
+  - `sessionStorage` safe `try/catch` handling when storage throws
+  - Login validation/error display, role-based navigation links, forbidden-route redirects to `/map`, header identity, and logout
+- **Verified against live local API (`http://127.0.0.1:8000`)**:
+  - CORS preflight for `http://127.0.0.1:5173` and login + `/api/auth/me/` for `admin`, `auditor`, and `technician`
+- **Currently untested / deferred**:
+  - Live interactive browser login via Chrome (Playwright Chromium E2E suite deferred; `playwright-report` / `test-results` gitignored)
+  - Full warehouse map grid operations, load/unload dialogs, shuttle details, full dashboard inspection, and user management CRUD (stubbed routes in this milestone)

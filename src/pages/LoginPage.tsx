@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Alert,
   Button,
@@ -12,6 +12,7 @@ import {
   Title,
 } from '@mantine/core';
 import { useLocation, useNavigate } from 'react-router';
+import { healthApi } from '../api/client';
 import { ApiError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
@@ -21,6 +22,16 @@ interface LocationState {
     pathname: string;
     search?: string;
   };
+}
+
+const WAKING_NOTICE_DELAY_MS = 4000;
+const WAKING_NOTICE_MESSAGE =
+  'The server is waking up (free hosting can take up to a minute). Please keep this page open.';
+const TRANSIENT_LOGIN_ERROR_MESSAGE =
+  'Unable to reach the server or it is still waking up. Please retry in a moment.';
+
+function isTransientError(error: ApiError): boolean {
+  return error.status === 0 || error.status === 408 || error.status >= 500;
 }
 
 export function LoginPage() {
@@ -34,6 +45,25 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showWakingNotice, setShowWakingNotice] = useState(false);
+  const wakingTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    void healthApi.wake();
+    return () => {
+      if (wakingTimerRef.current !== null) {
+        window.clearTimeout(wakingTimerRef.current);
+        wakingTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  function clearWakingTimer() {
+    if (wakingTimerRef.current !== null) {
+      window.clearTimeout(wakingTimerRef.current);
+      wakingTimerRef.current = null;
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,7 +84,13 @@ export function LoginPage() {
       return;
     }
 
+    clearWakingTimer();
+    setShowWakingNotice(false);
     setIsSubmitting(true);
+    wakingTimerRef.current = window.setTimeout(() => {
+      setShowWakingNotice(true);
+    }, WAKING_NOTICE_DELAY_MS);
+
     try {
       await login({ username: trimmedUsername, password });
       const state = location.state as LocationState | null;
@@ -64,12 +100,18 @@ export function LoginPage() {
       navigate(target, { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
-        setFormError(error.detail);
-        setFieldErrors(error.field_errors);
+        if (isTransientError(error)) {
+          setFormError(TRANSIENT_LOGIN_ERROR_MESSAGE);
+        } else {
+          setFormError(error.detail);
+          setFieldErrors(error.field_errors);
+        }
       } else {
-        setFormError('Unable to sign in. Please try again.');
+        setFormError(TRANSIENT_LOGIN_ERROR_MESSAGE);
       }
     } finally {
+      clearWakingTimer();
+      setShowWakingNotice(false);
       setIsSubmitting(false);
     }
   }
@@ -146,6 +188,18 @@ export function LoginPage() {
                 </Button>
               </Stack>
             </form>
+
+            {showWakingNotice ? (
+              <Alert
+                color="blue"
+                role="status"
+                aria-live="polite"
+                variant="light"
+                data-testid="login-waking-notice"
+              >
+                {WAKING_NOTICE_MESSAGE}
+              </Alert>
+            ) : null}
           </Stack>
         </Paper>
       </Container>

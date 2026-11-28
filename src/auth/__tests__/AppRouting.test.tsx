@@ -98,14 +98,19 @@ describe('Auth routing, navigation, and shell', () => {
   });
 
   it('validates missing username and password before calling login API', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse(200, { status: 'ok' }),
+    );
     renderApp('/login');
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(await screen.findByText('Username is required.')).toBeInTheDocument();
     expect(screen.getByText('Password is required.')).toBeInTheDocument();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    const loginCalls = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes('/api/auth/login/'),
+    );
+    expect(loginCalls).toHaveLength(0);
   });
 
   it('clears QueryClient cache and tokens on logout so a subsequent user fetches fresh data', async () => {
@@ -232,13 +237,16 @@ describe('Auth routing, navigation, and shell', () => {
   });
 
   it('shows API login errors on invalid credentials', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      jsonResponse(401, {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).endsWith('/health/')) {
+        return jsonResponse(200, { status: 'ok' });
+      }
+      return jsonResponse(401, {
         detail: 'No active account found with the given credentials',
         code: 'no_active_account',
         field_errors: {},
-      }),
-    );
+      });
+    });
 
     renderApp('/login');
     fireEvent.change(screen.getByLabelText(/^username/i), {

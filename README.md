@@ -1,126 +1,153 @@
 # Warehouse Management System — UI
 
-Frontend application for the Warehouse Management System built with Vite, React, TypeScript, Mantine, TanStack Query, React Router, and Recharts.
+React + TypeScript + Mantine frontend for a 5×5 automated warehouse floor (`A1` transfer point and 24 storage bays) backed by a Django REST Framework API.
+Supports role-based access for `admin`, `auditor`, and `technician` across the live-polled warehouse map, pallet load/unload workflows, shuttle telemetry, 7-day occupancy dashboard, and user administration.
+Built to [Design_Round.md](./Design_Round.md) and the shared contract in [API_CONTRACT.md](./API_CONTRACT.md).
 
-- Specification: [Design_Round.md](./Design_Round.md)
-- API contract: [API_CONTRACT.md](./API_CONTRACT.md)
-- Design decisions: [DESIGN.md](./DESIGN.md)
-- Token storage trade-off notes: [DESIGN_NOTES.md](./DESIGN_NOTES.md)
+## Links & Demo Accounts
 
-## Supported Runtime
+- **UI repository**: https://github.com/Fb-JAYRAJ/wms-ui
+- **API repository**: https://github.com/Fb-JAYRAJ/wms-api ([API README](https://github.com/Fb-JAYRAJ/wms-api/blob/main/README.md))
+- **Hosted UI**: https://wms-ui-amber.vercel.app
+- **Hosted API**: https://wms-api-y3ji.onrender.com
+- **Browser login URL**: https://wms-ui-amber.vercel.app (the hosted UI root redirects unauthenticated visitors to `/login`)
+- **Primary design & AI docs**: [DESIGN.md](./DESIGN.md) · [AI_USAGE.md](./AI_USAGE.md) · [API_CONTRACT.md](./API_CONTRACT.md)
+- **Demo usernames**: `demo_admin`, `demo_auditor`, `demo_technician` (passwords are supplied via `EVAL_*` environment variables locally or via submission fields for hosted review, and are never committed to this repository)
 
-- Node.js 22 (`>=22.12.0 <23`, pinned in `package.json` `engines` and `.nvmrc`)
+## Runtime, Scripts & Environment Variables
 
-## Environment Variables
-
-Copy `.env.example` to `.env.local` for local development (never commit secrets or real passwords).
-
-- `HOST`: Dev server bind host (default: `127.0.0.1`)
-- `PORT`: Dev server bind port (default: `5173`)
-- `VITE_API_BASE_URL`: Primary frontend API base URL (injected at Vite build/dev time)
-- `REACT_APP_API_BASE_URL`: Fallback API base URL if `VITE_API_BASE_URL` is unset
-- `API_BASE_URL`: Secondary fallback API base URL, and target API base URL for Playwright setup/assertions (default: `http://127.0.0.1:8000`)
-- `UI_BASE_URL` / `BASE_URL`: Target UI base URL for Playwright (default: `http://127.0.0.1:5173`)
-- `PLAYWRIGHT_JSON_OUTPUT_FILE`: Optional path for Playwright full JSON report (default: `test-results/results.json`)
-- `EVAL_ADMIN_USERNAME`, `EVAL_ADMIN_PASSWORD`: Demo admin credentials
-- `EVAL_AUDITOR_USERNAME`, `EVAL_AUDITOR_PASSWORD`: Demo auditor credentials
-- `EVAL_TECHNICIAN_USERNAME`, `EVAL_TECHNICIAN_PASSWORD`: Demo technician credentials
-
-Demo usernames: `demo_admin`, `demo_auditor`, `demo_technician` (passwords are supplied via `EVAL_*` environment variables and never stored in this repository).
-
-### Pointing the UI at a Local or Hosted API
-
-`vite.config.ts` resolves the API base URL at dev/build time via `define.__API_BASE_URL__` (`VITE_API_BASE_URL` -> `REACT_APP_API_BASE_URL` -> `API_BASE_URL` -> `http://127.0.0.1:8000`):
-
-- **Local API (default)**: start the Django API on `http://127.0.0.1:8000` and run `npm start` without overrides, or set `VITE_API_BASE_URL=http://127.0.0.1:8000` in `.env.local`.
-- **Hosted API**: build or run with `VITE_API_BASE_URL=https://your-api-host.example.com npm run build` (and configure `CORS_ALLOWED_ORIGINS` on the API to allow your hosted UI origin).
-
-## Setup, Run, Build & Unit Tests
+- **Supported Node.js**: `>=22.12.0 <23` (Node 22 pinned in [package.json](./package.json) `engines` and [.nvmrc](./.nvmrc))
 
 ```bash
-npm install
-npm start           # Starts Vite dev server on $HOST:$PORT (default 127.0.0.1:5173)
-npm run build       # Type-checks with tsc -b and builds dist/
-npm run test:unit   # Runs Vitest unit and component tests (38 tests across 7 files)
-npm test            # Runs Playwright Chromium E2E suite non-interactively
+npm install         # Install UI and Playwright dependencies
+npm start           # Start Vite dev server on $HOST:$PORT (default 127.0.0.1:5173)
+npm run build       # Type-check with tsc -b and build production bundle into dist/
+npm run test:unit   # Run Vitest unit and component tests
+npm test            # Run Playwright Chromium end-to-end suite (non-interactive)
 ```
 
-## End-to-end tests
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Vite dev server bind host (`npm start`) |
+| `PORT` | `5173` | Vite dev server bind port (`npm start`) |
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8000` | Primary frontend API base URL injected at dev/build time |
+| `REACT_APP_API_BASE_URL` | — | Fallback frontend API base URL if `VITE_API_BASE_URL` is unset |
+| `API_BASE_URL` | `http://127.0.0.1:8000` | Secondary fallback API base URL for Vite and API target for Playwright setup/assertions |
+| `UI_BASE_URL` | `http://127.0.0.1:5173` | Target UI `baseURL` for Playwright |
+| `BASE_URL` | `http://127.0.0.1:5173` | Fallback Playwright `baseURL` if `UI_BASE_URL` is unset |
+| `PLAYWRIGHT_JSON_OUTPUT_FILE` | `test-results/results.json` | Output file path for the full Playwright JSON report |
+| `EVAL_ADMIN_USERNAME`, `EVAL_ADMIN_PASSWORD` | — | Demo admin username and password for seeding & E2E tests |
+| `EVAL_AUDITOR_USERNAME`, `EVAL_AUDITOR_PASSWORD` | — | Demo auditor username and password for seeding & E2E tests |
+| `EVAL_TECHNICIAN_USERNAME`, `EVAL_TECHNICIAN_PASSWORD` | — | Demo technician username and password for seeding & E2E tests |
 
-### Prerequisites
+### How the UI Maps the API URL
 
-- Node.js 22 (`>=22.12.0 <23`)
-- Install npm dependencies and Playwright Chromium:
+`vite.config.ts` loads `.env*` files via `loadEnv(mode, process.cwd(), '')` and resolves the API URL in priority order:
 
-```bash
-npm install
-npx playwright install chromium
-```
+`VITE_API_BASE_URL` -> `REACT_APP_API_BASE_URL` -> `API_BASE_URL` -> `http://127.0.0.1:8000`
 
-### Starting the API and UI locally
+Trailing slashes are stripped and the resolved string is injected as `__API_BASE_URL__` through Vite `define` (`src/config.ts`). No API URL is hard-coded inside `src/`.
 
-Playwright does not start servers (`webServer` is intentionally omitted in `playwright.config.ts`). Start the API and UI in separate terminals first:
+## Local Run Recipe (Both Repositories)
 
-1. **Start the Django API** (in the API repository):
-
-```bash
-python manage.py migrate --noinput
-# Prepare demo accounts / seed data per the API repo README
-python manage.py runserver 127.0.0.1:8000 --noreload
-```
-
-2. **Start the UI** (in this repository):
-
-```bash
-HOST=127.0.0.1 PORT=5173 VITE_API_BASE_URL=http://127.0.0.1:8000 npm start
-```
-
-### Environment variables to export
+### 1. Start the API (`wms-api`, Python 3.12)
 
 ```bash
-export UI_BASE_URL=http://127.0.0.1:5173
-export API_BASE_URL=http://127.0.0.1:8000
-export PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/results.json
+cd ../wms-api
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+export CORS_ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173
 export EVAL_ADMIN_USERNAME=demo_admin
 export EVAL_ADMIN_PASSWORD='<local-admin-password>'
 export EVAL_AUDITOR_USERNAME=demo_auditor
 export EVAL_AUDITOR_PASSWORD='<local-auditor-password>'
 export EVAL_TECHNICIAN_USERNAME=demo_technician
 export EVAL_TECHNICIAN_PASSWORD='<local-technician-password>'
+
+python manage.py migrate --noinput
+python manage.py seed_demo
+python manage.py runserver 127.0.0.1:8000 --noreload
 ```
 
-(`BASE_URL` is also supported as a fallback if `UI_BASE_URL` is unset.)
-
-### Running the suite & JSON report location
+### 2. Start the UI (`wms-ui`, Node 22)
 
 ```bash
-npm test
+npm install
+npx playwright install chromium   # Required once for npm test
+HOST=127.0.0.1 PORT=5173 VITE_API_BASE_URL=http://127.0.0.1:8000 npm start
 ```
 
-- Runs `playwright test` against Chromium with `workers: 1`, `fullyParallel: false`, and `retries: 0`.
-- Outputs both the console `list` reporter and a full JSON report to `PLAYWRIGHT_JSON_OUTPUT_FILE` (default: `test-results/results.json`).
-- Traces (`retain-on-failure`) and screenshots (`only-on-failure`) are stored under `test-results/`.
+Open `http://127.0.0.1:5173` and sign in using the `EVAL_*` demo credentials.
 
-### Recorded results (two consecutive runs against local UI + API)
+## Tests & Recorded Results
 
-Executed consecutively against `http://127.0.0.1:5173` and `http://127.0.0.1:8000` with `EVAL_*` loaded from `.env.local`:
+### Running Tests
 
-| Scenario | Run 1 | Run 2 | Duration (Run 2) | Notes |
-| --- | --- | --- | --- | --- |
-| 1. Technician load, details + API state check, and unload confirmation | Passed | Passed | 2.4s | Dynamic free bay + API cleanup |
-| 2. Conflict errors (occupied bay & duplicate pallet) | Passed | Passed | 1.6s | State verified unchanged via API |
-| 3. Client validation (empty fields, qty 0 & negative) | Passed | Passed | 1.4s | 0 `POST /api/operations/load/` requests |
-| 4. Auditor read-only map, dashboard `occupied + free == 24`, API 403 | Passed | Passed | 2.2s | Verified `403` on load API |
-| 5. Admin user lifecycle (create, login, deactivate, fail login + API) | Passed | Passed | 4.6s | Unique username per run |
-| 6. Role gating redirects, unauthenticated `/`, bad login error | Passed | Passed | 2.0s | Direct `/users` & `/dashboard` -> `/map` |
-| 7. Multi-session sync across technician and admin within 5s | Passed | Passed | 8.3s | Load & unload synced without reload |
-| 8. Mobile viewport (`390x844`) 25 cells, load/unload, no horizontal overflow | Passed | Passed | 2.5s | `scrollWidth <= clientWidth` |
-| 9. Logout clears state across role switch on same page | Passed | Passed | 1.7s | Verified token & control isolation |
+Playwright does not start servers (`webServer` is intentionally omitted in `playwright.config.ts`). With both local servers running and the six `EVAL_*` variables exported (plus optional `UI_BASE_URL`, `API_BASE_URL`, `PLAYWRIGHT_JSON_OUTPUT_FILE`):
 
-- **Totals (Run 1)**: `9 passed`, `0 failed`, `0 skipped`, `0 flaky` (`26.8s`)
-- **Totals (Run 2)**: `9 passed`, `0 failed`, `0 skipped`, `0 flaky` (`27.2s`)
+```bash
+npm run test:unit   # Vitest unit/component suite
+npm test            # Playwright Chromium suite (list + full JSON report)
+```
+
+### Real Run Results (`2026-11-28`)
+
+#### Production build (`npm run build`) & Vitest (`npm run test:unit`)
+
+- `npm run build` (`tsc -b && vite build`): exited `0` in `225ms` (`DashboardPage` and `UsersPage` lazy-loaded into separate chunks; no large-chunk warnings).
+- `npm run test:unit`: **8 test files passed, 42 tests passed, 0 failed, 0 skipped** (`2.22s`):
+  - `src/api/__tests__/client.test.ts` (`8` passed)
+  - `tests/viteConfig.test.ts` (`3` passed)
+  - `src/pages/__tests__/ShuttlePage.test.tsx` (`3` passed)
+  - `src/pages/__tests__/LoginPage.test.tsx` (`4` passed)
+  - `src/pages/__tests__/DashboardPage.test.tsx` (`2` passed)
+  - `src/pages/__tests__/MapPage.test.tsx` (`7` passed)
+  - `src/pages/__tests__/UsersPage.test.tsx` (`4` passed)
+  - `src/auth/__tests__/AppRouting.test.tsx` (`11` passed)
+
+#### Playwright Chromium E2E (`npm test` against `http://127.0.0.1:5173` & `http://127.0.0.1:8000`)
+
+Full JSON report written to `test-results/results.json`: **`9` passed (`expected: 9`), `0` failed (`unexpected: 0`), `0` skipped (`skipped: 0`), `0` flaky (`flaky: 0`)** in `27.4s`.
+
+| Scenario | Status | Duration | Notes |
+| --- | --- | --- | --- |
+| 1. Technician loads pallet, inspects details + API state, and unloads with confirmation | Passed | 2.6s | Dynamic free bay + `afterEach` cleanup |
+| 2. Conflict errors for occupied location and duplicate pallet number without mutating state | Passed | 1.6s | Verified unchanged state via API |
+| 3. Client-side load validation (empty fields, qty `0` and `-4`) | Passed | 1.4s | 0 `POST /api/operations/load/` calls |
+| 4. Auditor read-only map, dashboard `occupied + free == 24`, and `403` on load API | Passed | 2.1s | Direct API check returned `403` |
+| 5. Admin user lifecycle (create technician, login in fresh context, deactivate, login + API fail) | Passed | 4.3s | Unique username per run |
+| 6. Role gating redirects (`/users`, `/dashboard` -> `/map`), unauthenticated `/` -> `/login`, bad login error | Passed | 1.8s | — |
+| 7. Multi-session sync across technician and admin within 5s without reload | Passed | 8.3s | Verified load and unload sync |
+| 8. Mobile viewport (`390x844`) renders 25 cells, load/unload work, no horizontal overflow | Passed | 2.7s | `scrollWidth <= clientWidth` |
+| 9. Logout clears state across role switch on same page | Passed | 1.7s | Verified `sessionStorage` + route isolation |
+
 - **Skipped / failing / flaky tests**: None (`0 skipped`, `0 failed`, `0 flaky`).
 
-## Remaining Deferred Submission Items
+### What the Tests Cover vs. Do Not Cover
 
-- Hosted HTTPS UI/API deployment URLs and `AI_USAGE.md` (to be finalised at submission time).
+- **Covered**:
+  - `npm run test:unit` (Vitest + Testing Library with mocked `fetch`, `matchMedia`, and fake timers): `vite.config.ts` env/host/port resolution, `ApiError` normalisation, Bearer token attachment, single-flight `401` refresh + retry, logout/mid-session deactivation cache wipe, `sessionStorage` `try/catch` resilience, `/login` background `/health/` wakeup + 4-second cold-start notice + transient error copy, role route guards without restricted prefetching, map grid/validation/conflicts/focus return, shuttle states, dashboard cards/chart accessible summary/movements, and user management validation + disabled self-controls + safeguards.
+  - `npm test` (Playwright Chromium): live end-to-end authentication, load/unload workflows, conflict handling, client validation, auditor read-only + `403` enforcement, admin user creation/deactivation, role redirects, 5-second multi-session polling sync, `390x844` mobile layout overflow checks, and logout isolation against local `127.0.0.1:5173` and `127.0.0.1:8000`.
+- **Not covered by these UI commands**:
+  - Backend Django unit/concurrency test suite (`python manage.py test -v 2` in `wms-api`).
+  - Automated E2E runs directly against the hosted Vercel + Render + Neon production URLs or Render cold-start latency in CI (verified locally with mocked timers for the 4-second UI wakeup notice).
+  - Non-Chromium browsers (Firefox/WebKit; `playwright.config.ts` targets Chromium per `Design_Round.md`).
+
+## Hosting Notes
+
+- **Stack**: Frontend on **Vercel** ([vercel.json](./vercel.json) rewrites all client routes to `/index.html`); API on **Render** free web service backed by **Neon PostgreSQL**.
+- **Cold start**: Render free-tier services sleep when idle and can take up to ~60 seconds to wake on the first request. `LoginPage` sends a silent unauthenticated `GET /health/` on mount to wake the API early, displays a polite `aria-live` notice if login stays pending past 4 seconds, and shows a retry message on network/`408`/`5xx` timeouts without locking the form.
+- **Local vs. deployed differences** (in `wms-api/config/settings.py`):
+  - **Database**: Local uses SQLite (`SQLITE_PATH` or `db.sqlite3`) with `timeout=20` and `transaction_mode="IMMEDIATE"`; hosted omits `SQLITE_PATH` and parses `DATABASE_URL` (`dj-database-url` + `psycopg[binary]`) with `conn_max_age=600` and PostgreSQL row-level `select_for_update()`.
+  - **Static files & WSGI**: Hosted builds run `collectstatic` into `staticfiles/` served by `whitenoise` (`CompressedStaticFilesStorage`, `WHITENOISE_AUTOREFRESH=False`) under `gunicorn config.wsgi:application`; local runs `runserver --noreload` with `WHITENOISE_AUTOREFRESH=True`.
+  - **Security**: Hosted requires an explicit `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`, `DJANGO_ALLOWED_HOSTS`, and `CORS_ALLOWED_ORIGINS` including the Vercel UI origin; local SQLite tooling falls back to a per-process ephemeral key when `DJANGO_SECRET_KEY` is unset.
+- **Hosted data persistence**: All warehouse pallets, movement history, shuttle state, and user accounts live in Neon PostgreSQL rather than Render's ephemeral container filesystem, so data persists across Render free-tier sleeps and restarts.
+
+## Known Limitations & Deferred Work
+
+- **Polling latency**: Map, shuttle, and dashboard poll every 3 seconds when the browser tab is active (up to ~3s update lag rather than push WebSockets/SSE; pauses when the tab is hidden).
+- **Tab-scoped session**: Refresh tokens live in `sessionStorage` rather than `HttpOnly` cookies (see [DESIGN.md](./DESIGN.md)), so opening the app in a new browser tab requires signing in again.
+- **Read-only shuttle & capped movements**: Shuttle identifier/status/battery are database-backed and read-only; `/api/movements/` is capped at `?limit=1..500` and `/api/dashboard/` shows the latest 10 movements without pagination or export.
+- **Cold-start wait**: The first request after a Render free-tier sleep can take up to ~1 minute before the API responds.

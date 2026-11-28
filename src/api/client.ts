@@ -212,6 +212,14 @@ export const apiClient = {
   ) => executeRequest<T>(path, { ...options, method: 'PATCH', body }, false),
 };
 
+export const healthApi = {
+  wake: () =>
+    apiClient
+      .get<unknown>('/health/', { auth: false, skipAuthRefresh: true })
+      .then(() => undefined)
+      .catch(() => undefined),
+};
+
 export const authApi = {
   login: (payload: LoginPayload) =>
     apiClient.post<LoginResponse>('/api/auth/login/', payload, {

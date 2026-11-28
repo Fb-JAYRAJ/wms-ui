@@ -13,6 +13,7 @@ import {
   Table,
   Text,
   Title,
+  Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ import { usersApi } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { AssignableUserRole, UserRecord } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { CreateUserModal } from './users/CreateUserModal';
 import { DeactivateUserModal } from './users/DeactivateUserModal';
 import { SetPasswordModal } from './users/SetPasswordModal';
@@ -34,7 +36,10 @@ const ADMIN_VIEW_ROLE_OPTIONS = [
   ...ASSIGNABLE_ROLE_OPTIONS,
 ];
 
+const SELF_GUARD_MESSAGE = 'You cannot change your own role or deactivate your own account.';
+
 export function UsersPage() {
+  useDocumentTitle('User Administration');
   const { user: currentUser } = useAuth();
   const queryClient = useQueryClient();
   const isMobile = useMediaQuery('(max-width: 47.99em)', false, {
@@ -64,6 +69,9 @@ export function UsersPage() {
   }
 
   async function handleRoleChange(target: UserRecord, nextRole: string) {
+    if (currentUser?.id === target.id) {
+      return;
+    }
     if (nextRole !== 'auditor' && nextRole !== 'technician') {
       return;
     }
@@ -86,6 +94,9 @@ export function UsersPage() {
   }
 
   async function handleReactivate(target: UserRecord) {
+    if (currentUser?.id === target.id) {
+      return;
+    }
     setActionError(null);
     setBusyUserId(target.id);
 
@@ -126,25 +137,70 @@ export function UsersPage() {
   }
 
   function renderRoleControl(record: UserRecord) {
+    const isSelf = currentUser?.id === record.id;
     const isBusy = busyUserId === record.id;
     const options =
       record.role === 'admin' ? ADMIN_VIEW_ROLE_OPTIONS : ASSIGNABLE_ROLE_OPTIONS;
 
-    return (
+    const select = (
       <NativeSelect
         size="xs"
         aria-label={`Role for ${record.username}`}
         data-testid={`role-select-${record.username}`}
         data={options}
         value={record.role}
-        disabled={isBusy}
+        disabled={isBusy || isSelf}
         onChange={(e) => void handleRoleChange(record, e.currentTarget.value)}
       />
+    );
+
+    if (!isSelf) {
+      return select;
+    }
+
+    return (
+      <Stack gap={4}>
+        <Tooltip label={SELF_GUARD_MESSAGE}>
+          <span>{select}</span>
+        </Tooltip>
+        <Text size="xs" c="gray.7" data-testid={`self-guard-${record.username}`}>
+          {SELF_GUARD_MESSAGE}
+        </Text>
+      </Stack>
     );
   }
 
   function renderActionButtons(record: UserRecord) {
+    const isSelf = currentUser?.id === record.id;
     const isBusy = busyUserId === record.id;
+
+    const toggleButton = record.is_active ? (
+      <Button
+        size="xs"
+        color="red"
+        variant="light"
+        data-testid={`deactivate-${record.username}`}
+        disabled={isBusy || isSelf}
+        onClick={() => {
+          setActionError(null);
+          setDeactivateTarget(record);
+        }}
+      >
+        Deactivate
+      </Button>
+    ) : (
+      <Button
+        size="xs"
+        color="teal"
+        variant="light"
+        data-testid={`reactivate-${record.username}`}
+        loading={isBusy}
+        disabled={isBusy || isSelf}
+        onClick={() => void handleReactivate(record)}
+      >
+        Reactivate
+      </Button>
+    );
 
     return (
       <Group gap="xs" wrap="wrap">
@@ -160,32 +216,12 @@ export function UsersPage() {
         >
           Set password
         </Button>
-        {record.is_active ? (
-          <Button
-            size="xs"
-            color="red"
-            variant="light"
-            data-testid={`deactivate-${record.username}`}
-            disabled={isBusy}
-            onClick={() => {
-              setActionError(null);
-              setDeactivateTarget(record);
-            }}
-          >
-            Deactivate
-          </Button>
+        {isSelf ? (
+          <Tooltip label={SELF_GUARD_MESSAGE}>
+            <span>{toggleButton}</span>
+          </Tooltip>
         ) : (
-          <Button
-            size="xs"
-            color="teal"
-            variant="light"
-            data-testid={`reactivate-${record.username}`}
-            loading={isBusy}
-            disabled={isBusy}
-            onClick={() => void handleReactivate(record)}
-          >
-            Reactivate
-          </Button>
+          toggleButton
         )}
       </Group>
     );
@@ -220,6 +256,7 @@ export function UsersPage() {
           withBorder
           withCloseButton
           role="status"
+          aria-live="polite"
           data-testid="users-notification"
           onClose={() => setNotification(null)}
         >
@@ -232,6 +269,7 @@ export function UsersPage() {
           color="red"
           variant="light"
           role="alert"
+          aria-live="assertive"
           withCloseButton={Boolean(actionError && !isError)}
           onClose={() => setActionError(null)}
           data-testid="users-error"
@@ -256,16 +294,16 @@ export function UsersPage() {
         <Center py="xl">
           <Group gap="sm">
             <Loader size="sm" aria-label="Loading users" />
-            <Text size="sm" c="dimmed">
+            <Text size="sm" c="gray.7">
               Loading users...
             </Text>
           </Group>
         </Center>
       ) : null}
 
-      {users && users.length === 0 ? (
+      {!isPending && !isError && users && users.length === 0 ? (
         <Card withBorder padding="lg" radius="md">
-          <Text size="sm" c="dimmed">
+          <Text size="sm" c="gray.7">
             No users found.
           </Text>
         </Card>
@@ -383,3 +421,5 @@ export function UsersPage() {
     </Stack>
   );
 }
+
+export default UsersPage;

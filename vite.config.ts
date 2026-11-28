@@ -33,5 +33,23 @@ export default defineConfig(({ mode }) => {
       host,
       port,
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'mantine',
+                test: /node_modules\/@mantine\//,
+              },
+              {
+                name: 'react-vendor',
+                test: /node_modules\/(react|react-dom|react-router|@tanstack)\//,
+              },
+            ],
+          },
+        },
+      },
+    },
   };
 });

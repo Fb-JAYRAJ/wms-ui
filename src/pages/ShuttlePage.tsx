@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { shuttleApi } from '../api/client';
 import { ApiError } from '../api/errors';
 import { formatKolkataDateTime } from '../utils/dateTime';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 function getStatusPresentation(rawStatus: string): {
   label: string;
@@ -56,6 +57,7 @@ function getBatteryColor(percent: number): string {
 }
 
 export function ShuttlePage() {
+  useDocumentTitle('Shuttle Status');
   const {
     data: shuttle,
     isPending,
@@ -102,6 +104,7 @@ export function ShuttlePage() {
           color="red"
           variant="light"
           role="alert"
+          aria-live="assertive"
           title="Unable to load shuttle status"
           data-testid="shuttle-error"
         >
@@ -127,7 +130,7 @@ export function ShuttlePage() {
         <Center py="xl">
           <Group gap="sm">
             <Loader size="sm" aria-label="Loading shuttle status" />
-            <Text size="sm" c="dimmed">
+            <Text size="sm" c="gray.7">
               Loading shuttle status...
             </Text>
           </Group>
@@ -136,7 +139,7 @@ export function ShuttlePage() {
 
       {!isPending && !isError && !hasShuttle ? (
         <Card withBorder padding="lg" radius="md">
-          <Text size="sm" c="dimmed" data-testid="shuttle-empty">
+          <Text size="sm" c="gray.7" data-testid="shuttle-empty">
             No shuttle telemetry is currently available.
           </Text>
         </Card>
@@ -147,7 +150,7 @@ export function ShuttlePage() {
           <Stack gap="md">
             <Group justify="space-between" align="center" wrap="wrap" gap="sm">
               <div>
-                <Text size="xs" c="dimmed" tt="uppercase">
+                <Text size="xs" c="gray.7" tt="uppercase">
                   Shuttle Identifier
                 </Text>
                 <Title order={3}>{shuttle.identifier}</Title>
@@ -180,8 +183,8 @@ export function ShuttlePage() {
               />
             </Stack>
 
-            <Text size="xs" c="dimmed">
-              Last updated: {formatKolkataDateTime(shuttle.updated_at)}
+            <Text size="xs" c="gray.7">
+              Last updated (Asia/Kolkata): {formatKolkataDateTime(shuttle.updated_at)}
             </Text>
           </Stack>
         </Card>

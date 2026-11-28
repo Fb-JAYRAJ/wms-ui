@@ -31,6 +31,7 @@ import {
   formatKolkataShortDate,
   formatUserRef,
 } from '../utils/dateTime';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 const SR_ONLY_STYLE: CSSProperties = {
   position: 'absolute',
@@ -59,6 +60,7 @@ function getMovementBadge(type: string): { label: string; color: string } {
 }
 
 export function DashboardPage() {
+  useDocumentTitle('Auditor Dashboard');
   const {
     data,
     isPending,
@@ -112,6 +114,7 @@ export function DashboardPage() {
           color="red"
           variant="light"
           role="alert"
+          aria-live="assertive"
           title="Unable to load dashboard summary"
           data-testid="dashboard-error"
         >
@@ -137,7 +140,7 @@ export function DashboardPage() {
         <Center py="xl">
           <Group gap="sm">
             <Loader size="sm" aria-label="Loading dashboard metrics" />
-            <Text size="sm" c="dimmed">
+            <Text size="sm" c="gray.7">
               Loading occupancy metrics...
             </Text>
           </Group>
@@ -148,7 +151,7 @@ export function DashboardPage() {
         <>
           <SimpleGrid cols={{ base: 1, sm: 3 }}>
             <Card withBorder padding="md" radius="md">
-              <Text size="xs" c="dimmed" tt="uppercase">
+              <Text size="xs" c="gray.7" tt="uppercase">
                 Total Capacity
               </Text>
               <Text size="xl" fw={700} data-testid="dashboard-capacity">
@@ -156,18 +159,18 @@ export function DashboardPage() {
               </Text>
             </Card>
             <Card withBorder padding="md" radius="md">
-              <Text size="xs" c="dimmed" tt="uppercase">
+              <Text size="xs" c="gray.7" tt="uppercase">
                 Occupied Bays
               </Text>
-              <Text size="xl" fw={700} c="red.8" data-testid="dashboard-occupied">
+              <Text size="xl" fw={700} c="#9b1c1c" data-testid="dashboard-occupied">
                 {data.occupied}
               </Text>
             </Card>
             <Card withBorder padding="md" radius="md">
-              <Text size="xs" c="dimmed" tt="uppercase">
+              <Text size="xs" c="gray.7" tt="uppercase">
                 Free Bays
               </Text>
-              <Text size="xl" fw={700} c="green.8" data-testid="dashboard-free">
+              <Text size="xl" fw={700} c="#14532d" data-testid="dashboard-free">
                 {data.free}
               </Text>
             </Card>
@@ -175,7 +178,7 @@ export function DashboardPage() {
 
           <Card withBorder padding="md" radius="md">
             <Title order={4} mb="xs">
-              7-Day Occupancy History
+              7-Day Occupancy History (Asia/Kolkata)
             </Title>
             <div
               data-testid="dashboard-chart"
@@ -195,8 +198,8 @@ export function DashboardPage() {
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="occupied" name="Occupied" fill="#e03131" />
-                    <Bar dataKey="free" name="Free" fill="#2f9e44" />
+                    <Bar dataKey="occupied" name="Occupied" fill="#c92a2a" />
+                    <Bar dataKey="free" name="Free" fill="#2b8a3e" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -224,9 +227,9 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <Text size="xs" c="dimmed" mt="xs">
-              Each past day shows end-of-day (23:59:59 IST) occupancy; today reflects live
-              warehouse occupancy.
+            <Text size="xs" c="gray.7" mt="xs">
+              Each past day shows end-of-day (23:59:59 IST, Asia/Kolkata) occupancy;
+              today reflects live warehouse occupancy.
             </Text>
           </Card>
 
@@ -241,7 +244,7 @@ export function DashboardPage() {
             </Title>
             <SimpleGrid cols={{ base: 1, sm: 3 }}>
               <div>
-                <Text size="xs" c="dimmed" tt="uppercase">
+                <Text size="xs" c="gray.7" tt="uppercase">
                   Total Stored Units
                 </Text>
                 <Text size="lg" fw={700}>
@@ -249,7 +252,7 @@ export function DashboardPage() {
                 </Text>
               </div>
               <div>
-                <Text size="xs" c="dimmed" tt="uppercase">
+                <Text size="xs" c="gray.7" tt="uppercase">
                   Distinct Items
                 </Text>
                 <Text size="lg" fw={700}>
@@ -257,7 +260,7 @@ export function DashboardPage() {
                 </Text>
               </div>
               <div>
-                <Text size="xs" c="dimmed" tt="uppercase">
+                <Text size="xs" c="gray.7" tt="uppercase">
                   Oldest Stored Pallet
                 </Text>
                 {oldestPallet ? (
@@ -265,13 +268,13 @@ export function DashboardPage() {
                     <Text size="sm" fw={600}>
                       {oldestPallet.pallet_number} ({oldestPallet.location})
                     </Text>
-                    <Text size="xs" c="dimmed">
+                    <Text size="xs" c="gray.7">
                       {oldestPallet.item_name} • Qty {oldestPallet.quantity} • Loaded{' '}
                       {formatKolkataDateTime(oldestPallet.loaded_at)}
                     </Text>
                   </Stack>
                 ) : (
-                  <Text size="sm" c="dimmed">
+                  <Text size="sm" c="gray.7">
                     No stored pallets.
                   </Text>
                 )}
@@ -281,10 +284,10 @@ export function DashboardPage() {
 
           <Card withBorder padding="md" radius="md">
             <Title order={4} mb="sm">
-              Recent Movements
+              Recent Movements (Asia/Kolkata)
             </Title>
             {recentMovements.length === 0 ? (
-              <Text size="sm" c="dimmed" data-testid="dashboard-movements">
+              <Text size="sm" c="gray.7" data-testid="dashboard-movements">
                 No recent movements recorded.
               </Text>
             ) : (
@@ -331,3 +334,5 @@ export function DashboardPage() {
     </Stack>
   );
 }
+
+export default DashboardPage;

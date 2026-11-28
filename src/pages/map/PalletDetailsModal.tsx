@@ -26,7 +26,7 @@ interface PalletDetailsModalProps {
 function DetailRow({ label, value }: { label: string; value: string | number }) {
   return (
     <Group justify="space-between" align="flex-start" gap="md" wrap="wrap">
-      <Text size="sm" c="dimmed">
+      <Text size="sm" c="gray.7">
         {label}
       </Text>
       <Text size="sm" fw={500} style={{ wordBreak: 'break-word' }}>
@@ -127,6 +127,7 @@ export function PalletDetailsModal({
               <Alert
                 color="red"
                 role="alert"
+                aria-live="assertive"
                 variant="light"
                 data-testid="unload-error"
               >
@@ -145,7 +146,7 @@ export function PalletDetailsModal({
                   value={activePallet.location || locationCode || '—'}
                 />
                 <DetailRow
-                  label="Loaded at"
+                  label="Loaded at (Asia/Kolkata)"
                   value={formatKolkataDateTime(activePallet.loaded_at)}
                 />
                 <DetailRow
@@ -154,7 +155,7 @@ export function PalletDetailsModal({
                 />
               </Stack>
             ) : (
-              <Text size="sm" c="dimmed">
+              <Text size="sm" c="gray.7">
                 This location is currently empty.
               </Text>
             )}

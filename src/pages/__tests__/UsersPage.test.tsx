@@ -198,10 +198,10 @@ describe('UsersPage', () => {
     expect(await screen.findByTestId('user-row-new_auditor')).toBeInTheDocument();
   });
 
-  it('displays safeguard errors clearly for self-deactivation, self-role-change, and last-active-admin', async () => {
+  it('disables self deactivate and role change controls and shows server safeguards for other admin changes', async () => {
     const users: UserRecord[] = [
       { id: 1, username: 'demo_admin', role: 'admin', is_active: true },
-      { id: 2, username: 'other_admin', role: 'admin', is_active: false },
+      { id: 2, username: 'other_admin', role: 'admin', is_active: true },
       { id: 3, username: 'demo_auditor', role: 'auditor', is_active: true },
     ];
 
@@ -216,26 +216,6 @@ describe('UsersPage', () => {
       if (url.endsWith('/api/users/') && (!init?.method || init.method === 'GET')) {
         return jsonResponse(200, users);
       }
-      if (url.endsWith('/api/users/1/') && init?.method === 'PATCH') {
-        const body = JSON.parse(String(init.body)) as {
-          is_active?: boolean;
-          role?: string;
-        };
-        if (body.is_active === false) {
-          return jsonResponse(400, {
-            detail: 'You cannot deactivate your own account.',
-            code: 'self_deactivation',
-            field_errors: { is_active: ['You cannot deactivate your own account.'] },
-          });
-        }
-        if (body.role) {
-          return jsonResponse(400, {
-            detail: 'You cannot change your own role.',
-            code: 'self_role_change',
-            field_errors: { role: ['You cannot change your own role.'] },
-          });
-        }
-      }
       if (url.endsWith('/api/users/2/') && init?.method === 'PATCH') {
         return jsonResponse(409, {
           detail: 'Cannot remove the last active admin.',
@@ -248,28 +228,29 @@ describe('UsersPage', () => {
 
     renderUsersAsAdmin();
 
-    fireEvent.click(await screen.findByTestId('deactivate-demo_admin'));
+    const selfDeactivate = await screen.findByTestId('deactivate-demo_admin');
+    const selfRoleSelect = screen.getByTestId('role-select-demo_admin');
+    expect(selfDeactivate).toBeDisabled();
+    expect(selfRoleSelect).toBeDisabled();
+    expect(screen.getByTestId('self-guard-demo_admin')).toHaveTextContent(
+      'You cannot change your own role or deactivate your own account.',
+    );
+
+    fireEvent.click(screen.getByTestId('deactivate-other_admin'));
     const confirmDialog = await screen.findByTestId('deactivate-dialog');
     fireEvent.click(within(confirmDialog).getByTestId('deactivate-confirm'));
 
     expect(await within(confirmDialog).findByTestId('deactivate-error')).toHaveTextContent(
-      'You cannot deactivate your own account.',
+      'Cannot remove the last active admin.',
     );
     expect(screen.getByTestId('users-error')).toHaveTextContent(
-      'You cannot deactivate your own account.',
+      'Cannot remove the last active admin.',
     );
 
     fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
       expect(screen.queryByTestId('deactivate-dialog')).not.toBeInTheDocument();
     });
-
-    fireEvent.change(screen.getByTestId('role-select-demo_admin'), {
-      target: { value: 'auditor' },
-    });
-    expect(await screen.findByTestId('users-error')).toHaveTextContent(
-      'You cannot change your own role.',
-    );
 
     fireEvent.change(screen.getByTestId('role-select-other_admin'), {
       target: { value: 'technician' },

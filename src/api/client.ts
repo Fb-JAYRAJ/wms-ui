@@ -32,7 +32,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-type UnauthorizedHandler = () => void;
+type UnauthorizedHandler = (reason?: string) => void;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 let refreshPromise: Promise<string> | null = null;
@@ -41,9 +41,9 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
   unauthorizedHandler = handler;
 }
 
-function notifyUnauthorized(): void {
+function notifyUnauthorized(reason?: string): void {
   clearTokens();
-  unauthorizedHandler?.();
+  unauthorizedHandler?.(reason);
 }
 
 function buildUrl(path: string): string {
@@ -75,9 +75,10 @@ export async function refreshAccessToken(): Promise<string> {
 
   const refreshToken = getRefreshToken();
   if (!refreshToken) {
-    notifyUnauthorized();
+    const message = 'Session expired. Please sign in again.';
+    notifyUnauthorized(message);
     throw new ApiError(401, {
-      detail: 'Session expired. Please log in again.',
+      detail: message,
       code: 'not_authenticated',
       field_errors: {},
     });
@@ -98,7 +99,11 @@ export async function refreshAccessToken(): Promise<string> {
       setAccessToken(data.access);
       return data.access;
     } catch (error) {
-      notifyUnauthorized();
+      const reason =
+        error instanceof ApiError
+          ? error.detail
+          : 'Your session expired or is no longer active. Please sign in again.';
+      notifyUnauthorized(reason);
       throw error;
     } finally {
       refreshPromise = null;
@@ -168,12 +173,13 @@ async function executeRequest<T>(
     }
 
     const errorBody = await parseResponseBody(response);
-    notifyUnauthorized();
-    throw normalizeApiError(
+    const normalizedError = normalizeApiError(
       response.status,
       errorBody,
       response.statusText || 'Authentication required',
     );
+    notifyUnauthorized(normalizedError.detail);
+    throw normalizedError;
   }
 
   const parsed = await parseResponseBody(response);

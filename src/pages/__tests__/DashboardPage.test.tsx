@@ -121,7 +121,7 @@ describe('DashboardPage', () => {
     expect(accessibleTable).toHaveTextContent('22 Nov');
     expect(
       screen.getByText(
-        /Each past day shows end-of-day \(23:59:59 IST\) occupancy; today reflects live/i,
+        /Each past day shows end-of-day \(23:59:59 IST, Asia\/Kolkata\) occupancy; today reflects live/i,
       ),
     ).toBeInTheDocument();
 

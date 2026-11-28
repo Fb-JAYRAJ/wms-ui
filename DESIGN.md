@@ -23,23 +23,27 @@ This document records initial architectural choices and ambiguity resolutions fo
   - `/map` and `/shuttle`: `admin`, `auditor`, `technician`
   - `/dashboard`: `admin`, `auditor`
   - `/users`: `admin`
-- Ambiguity resolution:
-  - Direct visits to `/` or unknown authenticated routes redirect to `/map`.
-  - Direct visits to a forbidden route (e.g. a technician navigating to `/users` or `/dashboard`) redirect immediately to `/map` as required, rather than showing a dead-end 403 screen.
-  - Because `react-router` handles client-side routing cleanly on `BrowserRouter`, authenticated users visiting `/login` redirect to `/map` (or their allowed target).
+- **Routing Ambiguities & Performance**:
+  - Direct visits to `/` redirect to `/map`.
+  - Direct visits to a forbidden route (e.g. a technician navigating to `/users` or `/dashboard`) redirect immediately to `/map` without mounting the page component or fetching restricted endpoints (`/api/dashboard/`, `/api/users/`).
+  - Unrecognised authenticated routes render a friendly `NotFoundPage` with a link back to `/map`, while unauthenticated requests redirect to `/login`.
+  - `DashboardPage` and `UsersPage` are lazy-loaded via `React.lazy` + `Suspense` so `recharts` is split into an async chunk instead of inflating the initial bundle.
+  - Mid-session `401` refresh failures or deactivated accounts clear memory tokens and QueryClient cache, return to `/login`, and display a short `sessionMessage` alert.
 
 ## 5. Responsive Shell & Warehouse Map Decisions
 - **Shell**: Built with Mantine `AppShell` (`Navbar` collapsible via `Burger` on mobile viewports), displaying current `username`, `role` badge, and a `Logout` button in the header.
 - **Warehouse Map (`src/pages/MapPage.tsx`)**:
   - Uses a 5×5 CSS grid (`A–E` columns across, `1–5` rows down) with explicit row/column labels, `minmax(0, 1fr)` columns, and truncated pallet numbers so 360px screens fit without horizontal overflow.
   - `A1` is rendered as a non-interactive `<div>` (`Transfer point`, blue dashed styling) so it is never clickable for load or unload.
-  - Free storage cells are green (`Free`); occupied storage cells are red (`Occupied` + pallet number). For `technician` and `admin`, both occupied and free storage cells render as `<button>` controls (free cells open the Load dialog preselected to that location; occupied cells open the Details dialog). Keeping `<button>` across occupied/free transitions preserves DOM identity for Mantine `returnFocus`. For `auditor`, free cells are non-interactive `<div>` elements and no Load/Unload controls are rendered.
+  - Free storage cells are green (`Free`); occupied storage cells are red (`Occupied` + pallet number) with WCAG AA text contrast (`>= 4.5:1`). For `technician` and `admin`, both occupied and free storage cells render as `<button>` controls (free cells open the Load dialog preselected to that location; occupied cells open the Details dialog). Keeping `<button>` across occupied/free transitions preserves DOM identity for Mantine `returnFocus`. For `auditor`, free cells are non-interactive `<div>` elements and no Load/Unload controls are rendered.
   - Polling runs via TanStack Query `refetchInterval: 3000`, `refetchIntervalInBackground: false`, and `refetchOnWindowFocus: true`. When a background poll fails, the last known grid remains rendered beneath the error banner.
   - Destination selection in the Load dialog uses `NativeSelect` listing only currently free storage bays (`A1` excluded) so keyboard navigation, mobile pickers, and standard `<select>` automation work natively.
   - If `POST /api/operations/unload/` fails with `409 location_empty`, the details dialog retains a snapshot of the pallet while refreshing the grid so the conflict error stays visible until dismissed.
-- **Deferred work**: Chromium Playwright end-to-end tests are deferred to the testing milestone.
 
 ## 6. Shuttle, Dashboard & User Administration Decisions
 - **Shuttle (`src/pages/ShuttlePage.tsx`)**: Polls `GET /api/shuttle/` every 3 seconds (`refetchIntervalInBackground: false`, `refetchOnWindowFocus: true`), displays explicit status text inside the status badge (never colour alone), renders a progress bar plus numeric percentage, and shows distinct loading, error (keeping last good telemetry visible), and empty states.
 - **Dashboard (`src/pages/DashboardPage.tsx`)**: Polls `GET /api/dashboard/` every 3 seconds; renders 3 capacity/occupancy cards, a Recharts `BarChart` for 7-day `Asia/Kolkata` history with a caption clarifying `23:59:59 IST` past snapshots vs live today, an `aria-label` summary plus visually-hidden `<table>` alternative, pallets summary, and recent movements wrapped in horizontal scroll containers (`Table.ScrollContainer`) so 360px viewports never scroll horizontally at the page level.
-- **Users (`src/pages/UsersPage.tsx`)**: Uses `useMediaQuery('(max-width: 47.99em)')` (`getInitialValueInEffect: false`) to switch cleanly between a semantic `<Table>` on desktop and `<Card>` list on mobile without duplicating `data-testid` attributes in the DOM. Client-side checks validate non-empty required inputs so server-side rules (e.g., 12-character minimum password, duplicate username, self-deactivation, self-role-change, and last-active-admin safeguards) reach the API and display exact `detail` and `field_errors` messages. Role dropdowns allow assigning only `auditor` or `technician`.
+- **Users (`src/pages/UsersPage.tsx`)**: Uses `useMediaQuery('(max-width: 47.99em)')` (`getInitialValueInEffect: false`) to switch cleanly between a semantic `<Table>` on desktop and `<Card>` list on mobile without duplicating `data-testid` attributes in the DOM. For the signed-in admin's own row, role-change and deactivate controls are disabled in the UI with explanatory helper text/tooltip instead of failing after confirmation; server-side safeguard errors (`last_active_admin`) remain displayed cleanly for other rows. Client-side checks validate non-empty required inputs so server-side rules (e.g., 12-character minimum password, duplicate username) surface exact API `detail` and `field_errors`. Role dropdowns allow assigning only `auditor` or `technician`.
+
+## 7. Deferred Work
+- Chromium Playwright end-to-end tests (`PLAYWRIGHT_JSON_OUTPUT_FILE`), live Chrome DevTools visual verification, hosted deployment, and `AI_USAGE.md` are deferred to the next milestone.

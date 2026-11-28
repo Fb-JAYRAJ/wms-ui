@@ -130,6 +130,7 @@ export function CreateUserModal({
                 <Alert
                   color="red"
                   role="alert"
+                  aria-live="assertive"
                   variant="light"
                   data-testid="create-user-error"
                 >

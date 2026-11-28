@@ -16,12 +16,14 @@ import { locationsApi } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { LoadOperationPayload } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { LoadPalletModal } from './map/LoadPalletModal';
 import { PalletDetailsModal } from './map/PalletDetailsModal';
 import { WarehouseGrid } from './map/WarehouseGrid';
 import { getFreeStorageCodes } from './map/validation';
 
 export function MapPage() {
+  useDocumentTitle('Warehouse Map');
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const canOperate = user?.role === 'technician' || user?.role === 'admin';
@@ -104,7 +106,7 @@ export function MapPage() {
             ) : null}
           </Group>
           {locations ? (
-            <Text size="sm" c="dimmed">
+            <Text size="sm" c="gray.7">
               Occupied: {occupiedCount} / 24 • Free: {freeLocationCodes.length} / 24
             </Text>
           ) : null}
@@ -126,6 +128,7 @@ export function MapPage() {
           withBorder
           withCloseButton
           role="status"
+          aria-live="polite"
           data-testid="map-notification"
           onClose={() => setNotification(null)}
         >
@@ -138,6 +141,7 @@ export function MapPage() {
           color="red"
           variant="light"
           role="alert"
+          aria-live="assertive"
           title="Unable to refresh warehouse locations"
           data-testid="map-error"
         >
@@ -159,14 +163,20 @@ export function MapPage() {
         <Center py="xl">
           <Group gap="sm">
             <Loader size="sm" aria-label="Loading warehouse map" />
-            <Text size="sm" c="dimmed">
+            <Text size="sm" c="gray.7">
               Loading warehouse map...
             </Text>
           </Group>
         </Center>
       ) : null}
 
-      {locations ? (
+      {!isPending && !isError && locations && locations.length === 0 ? (
+        <Text size="sm" c="gray.7" data-testid="map-empty">
+          No warehouse locations are configured.
+        </Text>
+      ) : null}
+
+      {locations && locations.length > 0 ? (
         <WarehouseGrid
           locations={locations}
           canOperate={canOperate}

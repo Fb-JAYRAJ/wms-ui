@@ -14,6 +14,7 @@ import {
 import { useLocation, useNavigate } from 'react-router';
 import { ApiError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 interface LocationState {
   from?: {
@@ -23,7 +24,8 @@ interface LocationState {
 }
 
 export function LoginPage() {
-  const { login } = useAuth();
+  useDocumentTitle('Sign in');
+  const { login, sessionMessage, clearSessionMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -37,6 +39,7 @@ export function LoginPage() {
     event.preventDefault();
     setFormError(null);
     setFieldErrors({});
+    clearSessionMessage();
 
     const trimmedUsername = username.trim();
     const validationErrors: Record<string, string[]> = {};
@@ -78,13 +81,33 @@ export function LoginPage() {
           <Stack gap="md">
             <div>
               <Title order={2}>Warehouse Management</Title>
-              <Text c="dimmed" size="sm">
+              <Text c="gray.7" size="sm">
                 Sign in with your assigned warehouse account.
               </Text>
             </div>
 
+            {sessionMessage && !formError ? (
+              <Alert
+                color="yellow"
+                role="status"
+                aria-live="polite"
+                variant="light"
+                withCloseButton
+                onClose={clearSessionMessage}
+                data-testid="session-expired-message"
+              >
+                {sessionMessage}
+              </Alert>
+            ) : null}
+
             {formError ? (
-              <Alert color="red" role="alert" variant="light">
+              <Alert
+                color="red"
+                role="alert"
+                aria-live="assertive"
+                variant="light"
+                data-testid="login-error"
+              >
                 {formError}
               </Alert>
             ) : null}
@@ -109,7 +132,13 @@ export function LoginPage() {
                   onChange={(event) => setPassword(event.currentTarget.value)}
                   error={fieldErrors.password?.[0]}
                 />
-                <Button type="submit" fullWidth mt="xs" loading={isSubmitting}>
+                <Button
+                  type="submit"
+                  fullWidth
+                  mt="xs"
+                  loading={isSubmitting}
+                  disabled={isSubmitting}
+                >
                   Sign in
                 </Button>
               </Stack>

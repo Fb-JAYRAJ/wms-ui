@@ -13,6 +13,7 @@ import {
   refreshAccessToken,
   setUnauthorizedHandler,
 } from '../api/client';
+import { ApiError } from '../api/errors';
 import {
   clearTokens,
   getAccessToken,
@@ -26,6 +27,8 @@ export interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
+  sessionMessage: string | null;
+  clearSessionMessage: () => void;
   login: (payload: LoginPayload) => Promise<AuthUser>;
   logout: () => void;
 }
@@ -35,20 +38,30 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [sessionMessage, setSessionMessage] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState<boolean>(() =>
     Boolean(getRefreshToken()),
   );
 
+  const clearSessionMessage = useCallback(() => {
+    setSessionMessage(null);
+  }, []);
+
   const logout = useCallback(() => {
     clearTokens();
     queryClient.clear();
+    setSessionMessage(null);
     setUser(null);
   }, [queryClient]);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler((reason) => {
+      clearTokens();
       queryClient.clear();
       setUser(null);
+      setSessionMessage(
+        reason || 'Your session expired or is no longer active. Please sign in again.',
+      );
     });
     return () => {
       setUnauthorizedHandler(null);
@@ -71,12 +84,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const me = await authApi.me();
         if (!cancelled) {
+          setSessionMessage(null);
           setUser(me);
         }
-      } catch {
+      } catch (error) {
         clearTokens();
+        queryClient.clear();
         if (!cancelled) {
           setUser(null);
+          setSessionMessage(
+            error instanceof ApiError
+              ? error.detail
+              : 'Your session expired. Please sign in again.',
+          );
         }
       } finally {
         if (!cancelled) {
@@ -90,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [queryClient]);
 
   const login = useCallback(
     async (payload: LoginPayload): Promise<AuthUser> => {
@@ -98,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(response.access);
       setRefreshToken(response.refresh);
       queryClient.clear();
+      setSessionMessage(null);
       setUser(response.user);
       setIsInitializing(false);
       return response.user;
@@ -110,10 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isAuthenticated: Boolean(user),
       isInitializing,
+      sessionMessage,
+      clearSessionMessage,
       login,
       logout,
     }),
-    [user, isInitializing, login, logout],
+    [user, isInitializing, sessionMessage, clearSessionMessage, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

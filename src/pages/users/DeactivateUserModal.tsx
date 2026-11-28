@@ -81,6 +81,7 @@ export function DeactivateUserModal({
               <Alert
                 color="red"
                 role="alert"
+                aria-live="assertive"
                 variant="light"
                 data-testid="deactivate-error"
               >

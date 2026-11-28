@@ -101,6 +101,7 @@ export function SetPasswordModal({
                 <Alert
                   color="red"
                   role="alert"
+                  aria-live="assertive"
                   variant="light"
                   data-testid="set-password-error"
                 >

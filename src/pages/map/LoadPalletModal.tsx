@@ -171,6 +171,7 @@ export function LoadPalletModal({
                 <Alert
                   color="red"
                   role="alert"
+                  aria-live="assertive"
                   variant="light"
                   data-testid="load-error"
                 >

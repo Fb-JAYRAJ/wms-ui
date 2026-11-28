@@ -36,37 +36,51 @@ export function AppShellLayout() {
       }}
       padding="md"
     >
-      <AppShell.Header px="md">
+      <AppShell.Header px={{ base: 'xs', sm: 'md' }}>
         <Group h="100%" justify="space-between" wrap="nowrap" gap="xs">
-          <Group gap="sm" wrap="nowrap">
+          <Group gap="xs" wrap="nowrap" miw={0}>
             <Burger
               opened={opened}
               onClick={toggle}
               hiddenFrom="sm"
               size="sm"
               aria-label="Toggle navigation"
+              style={{ flexShrink: 0 }}
             />
-            <Text fw={700} size="lg" lineClamp={1}>
+            <Text fw={700} fz={{ base: 'sm', sm: 'lg' }} truncate="end">
               WMS Console
             </Text>
           </Group>
 
-          <Group gap="xs" wrap="nowrap">
+          <Group gap={6} wrap="nowrap" miw={0}>
             {user ? (
               <>
-                <Text size="sm" fw={500} lineClamp={1} data-testid="header-username">
+                <Text
+                  size="sm"
+                  fw={500}
+                  truncate="end"
+                  miw={0}
+                  data-testid="header-username"
+                >
                   {user.username}
                 </Text>
                 <Badge
                   variant="light"
                   tt="capitalize"
                   data-testid="header-role"
+                  style={{ flexShrink: 0 }}
                 >
                   {user.role}
                 </Badge>
               </>
             ) : null}
-            <Button variant="subtle" size="xs" onClick={handleLogout}>
+            <Button
+              variant="subtle"
+              size="xs"
+              data-testid="logout-button"
+              onClick={handleLogout}
+              style={{ flexShrink: 0 }}
+            >
               Logout
             </Button>
           </Group>
@@ -82,6 +96,7 @@ export function AppShellLayout() {
               to={item.path}
               label={item.label}
               active={location.pathname === item.path}
+              data-testid={`nav-${item.path.slice(1)}`}
               onClick={close}
             />
           ))}

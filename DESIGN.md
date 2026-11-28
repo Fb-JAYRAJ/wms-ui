@@ -45,5 +45,10 @@ This document records initial architectural choices and ambiguity resolutions fo
 - **Dashboard (`src/pages/DashboardPage.tsx`)**: Polls `GET /api/dashboard/` every 3 seconds; renders 3 capacity/occupancy cards, a Recharts `BarChart` for 7-day `Asia/Kolkata` history with a caption clarifying `23:59:59 IST` past snapshots vs live today, an `aria-label` summary plus visually-hidden `<table>` alternative, pallets summary, and recent movements wrapped in horizontal scroll containers (`Table.ScrollContainer`) so 360px viewports never scroll horizontally at the page level.
 - **Users (`src/pages/UsersPage.tsx`)**: Uses `useMediaQuery('(max-width: 47.99em)')` (`getInitialValueInEffect: false`) to switch cleanly between a semantic `<Table>` on desktop and `<Card>` list on mobile without duplicating `data-testid` attributes in the DOM. For the signed-in admin's own row, role-change and deactivate controls are disabled in the UI with explanatory helper text/tooltip instead of failing after confirmation; server-side safeguard errors (`last_active_admin`) remain displayed cleanly for other rows. Client-side checks validate non-empty required inputs so server-side rules (e.g., 12-character minimum password, duplicate username) surface exact API `detail` and `field_errors`. Role dropdowns allow assigning only `auditor` or `technician`.
 
-## 7. Deferred Work
-- Chromium Playwright end-to-end tests (`PLAYWRIGHT_JSON_OUTPUT_FILE`), live Chrome DevTools visual verification, hosted deployment, and `AI_USAGE.md` are deferred to the next milestone.
+## 7. End-to-End Testing & Deferred Work
+- **Playwright E2E Suite (`playwright.config.ts`, `tests/e2e/`)**:
+  - Runs Chromium only with `workers: 1` and `fullyParallel: false` because tests share a single mutable warehouse/SQLite database.
+  - Does not define a `webServer` block; UI (`UI_BASE_URL` / `BASE_URL` / `http://127.0.0.1:5173`) and API (`API_BASE_URL` / `http://127.0.0.1:8000`) are started externally.
+  - Outputs both `list` and full `json` reports (`PLAYWRIGHT_JSON_OUTPUT_FILE` or `test-results/results.json`), keeping traces (`retain-on-failure`) and screenshots (`only-on-failure`).
+  - Reads credentials strictly from `EVAL_*` environment variables, dynamically selects free bays from `GET /api/locations/`, generates unique pallet/barcode/username suffixes, and unloads any loaded locations in `afterEach` so runs are repeatable regardless of prior seed state.
+- **Deferred Work**: Hosted deployment URLs and `AI_USAGE.md` remain for final submission packaging.

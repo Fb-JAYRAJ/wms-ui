@@ -119,6 +119,7 @@ export function LoginPage() {
                   name="username"
                   autoComplete="username"
                   required
+                  data-testid="login-username"
                   value={username}
                   onChange={(event) => setUsername(event.currentTarget.value)}
                   error={fieldErrors.username?.[0]}
@@ -128,6 +129,7 @@ export function LoginPage() {
                   name="password"
                   autoComplete="current-password"
                   required
+                  data-testid="login-password"
                   value={password}
                   onChange={(event) => setPassword(event.currentTarget.value)}
                   error={fieldErrors.password?.[0]}
@@ -136,6 +138,7 @@ export function LoginPage() {
                   type="submit"
                   fullWidth
                   mt="xs"
+                  data-testid="login-submit"
                   loading={isSubmitting}
                   disabled={isSubmitting}
                 >

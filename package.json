@@ -11,7 +11,8 @@
     "start": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "playwright test",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@mantine/core": "^9.8.2",
@@ -24,6 +25,7 @@
     "recharts": "^3.11.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.15.0",

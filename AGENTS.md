@@ -6,3 +6,4 @@ Read Design_Round.md first; it is the source of truth. Do not remove or weaken a
 - Every behaviour you add must be covered by a test, or explicitly listed as untested in the README.
 - After each task, run the relevant tests and paste the real output. Never claim a test passed without running it.
 - If a requirement is ambiguous, choose the simplest reasonable option and record it in DESIGN.md.
+- Test scripts: `npm test` runs the Playwright Chromium E2E suite (`playwright test`); `npm run test:unit` runs the Vitest unit/component suite (`vitest run`).

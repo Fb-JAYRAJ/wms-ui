@@ -32,7 +32,7 @@ function getStatusPresentation(rawStatus: string): {
     };
   }
   if (normalized === 'charging') {
-    return { label: 'Charging', color: 'yellow' };
+    return { label: 'Charging', color: 'orange' };
   }
   if (normalized === 'error' || normalized === 'fault' || normalized === 'offline') {
     return {
@@ -67,7 +67,7 @@ export function ShuttlePage() {
     refetch,
   } = useQuery({
     queryKey: ['shuttle'],
-    queryFn: () => shuttleApi.getStatus(),
+    queryFn: ({ signal }) => shuttleApi.getStatus({ signal }),
     refetchInterval: 3000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,

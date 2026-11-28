@@ -111,6 +111,7 @@ export function SetPasswordModal({
 
               <PasswordInput
                 label="New password"
+                description="12–128 characters, no whitespace."
                 name="password"
                 required
                 data-autofocus

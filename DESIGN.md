@@ -44,10 +44,11 @@ This document is the unified design reference for both the **UI (`wms-ui`)** and
   - `/api/users/` (`GET`, `POST`, `PATCH`, `POST .../set-password/`) requires `admin`. Both creation and patching restrict assignable roles to `auditor | technician` (`admin` assignment via API returns `400`).
   - Admin safeguards inside `UserAdminSerializer`: rejects self-deactivation (`self_deactivation`), rejects self-role-change (`self_role_change`), and locks admin rows with `transaction.atomic()` + `select_for_update()` to block demoting or deactivating the last active admin (`last_active_admin`).
 - **UI reflection (`wms-ui`)**:
-  - `RequireAuth` redirects unauthenticated visitors to `/login`.
+  - `RequireAuth` redirects unauthenticated visitors to `/login`; after login, `LoginPage` and `GuestOnlyRoute` verify `canRoleVisitPath` so an unauthenticated visit to a role-restricted route does not bounce through a forbidden URL before landing on `/map`.
   - `RoleRoute` enforces route roles (`/map` and `/shuttle` for all; `/dashboard` for `auditor | admin`; `/users` for `admin`) and redirects direct visits to forbidden URLs straight to `/map` before mounting restricted components or firing restricted queries.
   - `DashboardPage` and `UsersPage` are lazy-loaded via `React.lazy` + `Suspense`, splitting Recharts into a separate async chunk.
-  - Auditors see no Load or Unload controls; on `UsersPage`, the signed-in admin's own role selector and deactivate controls are disabled in the UI with explanatory tooltip/helper text while server safeguards remain active for other rows (e.g., last active admin).
+  - Auditors see no Load or Unload controls; on `UsersPage`, the signed-in admin's own role selector and deactivate controls are disabled in the UI with explanatory tooltip/helper text (`aria-describedby`) while server safeguards remain active for other rows (e.g., last active admin).
+  - Top-level `ErrorBoundary` renders a recoverable fallback UI without leaking internal error strings if an unexpected runtime error occurs.
 
 ## 5. Validation Policy
 
@@ -98,8 +99,8 @@ This document is the unified design reference for both the **UI (`wms-ui`)** and
   - **Trade-offs & risks**: `sessionStorage` remains readable to same-origin JavaScript if an XSS flaw existed, and opening a link in a new tab starts unauthenticated. Moving refresh tokens to `HttpOnly; Secure; SameSite` cookies is a clear future hardening step, deferred here to preserve the cross-origin JSON `{access, refresh, user}` contract across separate local/hosted origins.
 - **Session lifecycle (`src/api/client.ts`, `src/auth/AuthContext.tsx`)**:
   - Authenticated requests attach `Authorization: Bearer <access>`.
-  - On `401`, concurrent requests share a single in-flight `refreshAccessToken()` promise (`POST /api/auth/refresh/`), retry once, and on failure clear tokens + `QueryClient` cache, return to `/login`, and display a short `sessionMessage` notice.
-  - Manual logout clears memory tokens, `sessionStorage`, `QueryClient` cache, and `sessionMessage` so a different user signing in on the same tab sees zero stale data.
+  - On `401`, concurrent requests share a single in-flight `refreshAccessToken()` promise (`POST /api/auth/refresh/`), retry once, and on failure clear tokens, cancel in-flight queries, clear `QueryClient` cache, return to `/login`, and display a short `sessionMessage` notice.
+  - Manual logout clears memory tokens and `sessionStorage`, cancels in-flight queries (`AbortSignal`), clears `QueryClient` cache, and resets `sessionMessage` so a different user signing in on the same tab sees zero stale data.
 - **Cold-start wakeup (`src/pages/LoginPage.tsx`)**:
   - Mounting `/login` triggers a silent unauthenticated `GET /health/` (ignoring errors) to wake sleeping free-tier API hosting early.
   - If login submission stays pending longer than 4 seconds, an `aria-live="polite"` notice under the form informs the user that free hosting can take up to a minute to wake; it hides immediately on completion or failure without permanently disabling the form.
@@ -113,7 +114,7 @@ This document is the unified design reference for both the **UI (`wms-ui`)** and
 ## 11. Uniform Error Format
 
 - **Backend (`config/exceptions.py`, `config/urls.py`)**: `custom_exception_handler` plus JSON `handler404` and `handler500` normalize all DRF/Django validation, auth, permission, conflict, and 404/500 errors into `{"detail": string, "code": string, "field_errors": Record<string, string[]>}`.
-- **Frontend (`src/api/errors.ts`)**: `normalizeApiError` converts any HTTP error response or network failure (`status: 0`, `code: "network_error"`) into a typed `ApiError`.
+- **Frontend (`src/api/errors.ts`, `src/api/client.ts`)**: `normalizeApiError` converts any HTTP error response or network failure (`status: 0`, `code: "network_error"`) into a typed `ApiError`; aborted `AbortSignal` requests propagate `AbortError` instead of triggering false network-error alerts, and `shuttleApi.getStatus` maps `404` `not_found` from `/api/shuttle/` to `null` so an empty shuttle table renders the empty state rather than an error banner.
 
 ## 12. Accessibility, Mobile & UX Decisions
 

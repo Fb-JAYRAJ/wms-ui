@@ -96,31 +96,32 @@ npm test            # Playwright Chromium suite (list + full JSON report)
 
 #### Production build (`npm run build`) & Vitest (`npm run test:unit`)
 
-- `npm run build` (`tsc -b && vite build`): exited `0` in `225ms` (`DashboardPage` and `UsersPage` lazy-loaded into separate chunks; no large-chunk warnings).
-- `npm run test:unit`: **8 test files passed, 42 tests passed, 0 failed, 0 skipped** (`2.22s`):
-  - `src/api/__tests__/client.test.ts` (`8` passed)
+- `npm run build` (`tsc -b && vite build`): exited `0` in `228ms` (`DashboardPage` and `UsersPage` lazy-loaded into separate chunks; no large-chunk warnings).
+- `npm run test:unit`: **9 test files passed, 49 tests passed, 0 failed, 0 skipped** (`2.44s`):
+  - `src/api/__tests__/client.test.ts` (`11` passed)
   - `tests/viteConfig.test.ts` (`3` passed)
-  - `src/pages/__tests__/ShuttlePage.test.tsx` (`3` passed)
+  - `src/components/__tests__/ErrorBoundary.test.tsx` (`1` passed)
+  - `src/pages/__tests__/ShuttlePage.test.tsx` (`4` passed)
   - `src/pages/__tests__/LoginPage.test.tsx` (`4` passed)
   - `src/pages/__tests__/DashboardPage.test.tsx` (`2` passed)
-  - `src/pages/__tests__/MapPage.test.tsx` (`7` passed)
+  - `src/pages/__tests__/MapPage.test.tsx` (`8` passed)
   - `src/pages/__tests__/UsersPage.test.tsx` (`4` passed)
-  - `src/auth/__tests__/AppRouting.test.tsx` (`11` passed)
+  - `src/auth/__tests__/AppRouting.test.tsx` (`12` passed)
 
 #### Playwright Chromium E2E (`npm test` against `http://127.0.0.1:5173` & `http://127.0.0.1:8000`)
 
-Full JSON report written to `test-results/results.json`: **`9` passed (`expected: 9`), `0` failed (`unexpected: 0`), `0` skipped (`skipped: 0`), `0` flaky (`flaky: 0`)** in `27.4s`.
+Full JSON report written to `test-results/results.json`: **`9` passed (`expected: 9`), `0` failed (`unexpected: 0`), `0` skipped (`skipped: 0`), `0` flaky (`flaky: 0`)** in `27.2s`.
 
 | Scenario | Status | Duration | Notes |
 | --- | --- | --- | --- |
-| 1. Technician loads pallet, inspects details + API state, and unloads with confirmation | Passed | 2.6s | Dynamic free bay + `afterEach` cleanup |
-| 2. Conflict errors for occupied location and duplicate pallet number without mutating state | Passed | 1.6s | Verified unchanged state via API |
+| 1. Technician loads pallet, inspects details + API state, and unloads with confirmation | Passed | 2.8s | Dynamic free bay + `afterEach` cleanup |
+| 2. Conflict errors for occupied location and duplicate pallet number without mutating state | Passed | 1.5s | Verified unchanged state via API |
 | 3. Client-side load validation (empty fields, qty `0` and `-4`) | Passed | 1.4s | 0 `POST /api/operations/load/` calls |
-| 4. Auditor read-only map, dashboard `occupied + free == 24`, and `403` on load API | Passed | 2.1s | Direct API check returned `403` |
-| 5. Admin user lifecycle (create technician, login in fresh context, deactivate, login + API fail) | Passed | 4.3s | Unique username per run |
-| 6. Role gating redirects (`/users`, `/dashboard` -> `/map`), unauthenticated `/` -> `/login`, bad login error | Passed | 1.8s | — |
+| 4. Auditor read-only map, dashboard `occupied + free == 24`, shuttle page check, and `403` on load API | Passed | 2.3s | Also verified `/shuttle` status + battery |
+| 5. Admin user lifecycle (create technician, login in fresh context, deactivate, login + API fail) | Passed | 4.2s | Unique username per run |
+| 6. Role gating redirects (`/users`, `/dashboard` -> `/map`), unauthenticated `/` -> `/login`, bad login error | Passed | 1.9s | — |
 | 7. Multi-session sync across technician and admin within 5s without reload | Passed | 8.3s | Verified load and unload sync |
-| 8. Mobile viewport (`390x844`) renders 25 cells, load/unload work, no horizontal overflow | Passed | 2.7s | `scrollWidth <= clientWidth` |
+| 8. Mobile viewport (`390x844`) renders 25 cells, load/unload work, no horizontal overflow | Passed | 2.5s | `scrollWidth <= clientWidth` |
 | 9. Logout clears state across role switch on same page | Passed | 1.7s | Verified `sessionStorage` + route isolation |
 
 - **Skipped / failing / flaky tests**: None (`0 skipped`, `0 failed`, `0 flaky`).
@@ -128,8 +129,8 @@ Full JSON report written to `test-results/results.json`: **`9` passed (`expected
 ### What the Tests Cover vs. Do Not Cover
 
 - **Covered**:
-  - `npm run test:unit` (Vitest + Testing Library with mocked `fetch`, `matchMedia`, and fake timers): `vite.config.ts` env/host/port resolution, `ApiError` normalisation, Bearer token attachment, single-flight `401` refresh + retry, logout/mid-session deactivation cache wipe, `sessionStorage` `try/catch` resilience, `/login` background `/health/` wakeup + 4-second cold-start notice + transient error copy, role route guards without restricted prefetching, map grid/validation/conflicts/focus return, shuttle states, dashboard cards/chart accessible summary/movements, and user management validation + disabled self-controls + safeguards.
-  - `npm test` (Playwright Chromium): live end-to-end authentication, load/unload workflows, conflict handling, client validation, auditor read-only + `403` enforcement, admin user creation/deactivation, role redirects, 5-second multi-session polling sync, `390x844` mobile layout overflow checks, and logout isolation against local `127.0.0.1:5173` and `127.0.0.1:8000`.
+  - `npm run test:unit` (Vitest + Testing Library with mocked `fetch`, `matchMedia`, and fake timers): `vite.config.ts` env/host/port resolution, `ApiError` normalisation, Bearer token attachment, `AbortError` passthrough, single-flight `401` refresh + retry + empty access token guard, logout/mid-session deactivation cache wipe, `sessionStorage` `try/catch` resilience, `/login` background `/health/` wakeup + 4-second cold-start notice + transient error copy, role route guards (including post-login forbidden target bypass) without restricted prefetching, top-level `ErrorBoundary`, map grid/validation/conflicts/stale preselected location handling/focus return, shuttle `200`/`404 not_found` empty/error states, dashboard cards/chart accessible summary/movements, and user management validation + disabled self-controls + safeguards.
+  - `npm test` (Playwright Chromium): live end-to-end authentication, load/unload workflows, conflict handling, client validation, auditor read-only map + dashboard + `/shuttle` view + `403` enforcement, admin user creation/deactivation, role redirects, 5-second multi-session polling sync, `390x844` mobile layout overflow checks, and logout isolation against local `127.0.0.1:5173` and `127.0.0.1:8000` backed by a fresh migrated & `seed_demo`-populated SQLite DB.
 - **Not covered by these UI commands**:
   - Backend Django unit/concurrency test suite (`python manage.py test -v 2` in `wms-api`).
   - Automated E2E runs directly against the hosted Vercel + Render + Neon production URLs or Render cold-start latency in CI (verified locally with mocked timers for the 4-second UI wakeup notice).

@@ -6,7 +6,7 @@ export interface NavItemConfig {
   roles: readonly UserRole[];
 }
 
-export const NAV_ITEMS: readonly NavItemConfig[] = [
+const NAV_ITEMS: readonly NavItemConfig[] = [
   {
     label: 'Warehouse Map',
     path: '/map',
@@ -41,4 +41,19 @@ export function canAccessRoles(
 
 export function getNavItemsForRole(role: UserRole | undefined): NavItemConfig[] {
   return NAV_ITEMS.filter((item) => canAccessRoles(role, item.roles));
+}
+
+export function canRoleVisitPath(
+  role: UserRole | undefined,
+  pathname: string | undefined,
+): boolean {
+  if (!role || !pathname || pathname === '/login') {
+    return false;
+  }
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const match = NAV_ITEMS.find((item) => item.path === normalized);
+  if (!match) {
+    return true;
+  }
+  return canAccessRoles(role, match.roles);
 }

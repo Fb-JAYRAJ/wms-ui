@@ -3,7 +3,7 @@ import { Center, Loader } from '@mantine/core';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import type { UserRole } from '../api/types';
 import { useAuth } from './AuthContext';
-import { canAccessRoles } from './roles';
+import { canAccessRoles, canRoleVisitPath } from './roles';
 
 interface RedirectLocationState {
   from?: {
@@ -52,7 +52,7 @@ export function RoleRoute({
 }
 
 export function GuestOnlyRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
   const location = useLocation();
 
   if (isInitializing) {
@@ -61,9 +61,11 @@ export function GuestOnlyRoute({ children }: { children: ReactNode }) {
 
   if (isAuthenticated) {
     const state = location.state as RedirectLocationState | null;
-    const fromPath = state?.from?.pathname
-      ? `${state.from.pathname}${state.from.search ?? ''}`
-      : '/map';
+    const fromPathname = state?.from?.pathname;
+    const fromPath =
+      fromPathname && canRoleVisitPath(user?.role, fromPathname)
+        ? `${fromPathname}${state?.from?.search ?? ''}`
+        : '/map';
     return <Navigate to={fromPath} replace />;
   }
 

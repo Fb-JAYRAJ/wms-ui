@@ -16,7 +16,7 @@ export default defineConfig({
       'json',
       {
         outputFile:
-          process.env.PLAYWRIGHT_JSON_OUTPUT_FILE || 'test-results/results.json',
+          process.env.PLAYWRIGHT_JSON_OUTPUT_FILE?.trim() || 'test-results/results.json',
       },
     ],
   ],

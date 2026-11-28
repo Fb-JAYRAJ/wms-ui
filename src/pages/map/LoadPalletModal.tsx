@@ -142,6 +142,9 @@ export function LoadPalletModal({
           ? 'Select a free location'
           : 'No free storage locations available',
     },
+    ...(values.location && !freeLocations.includes(values.location)
+      ? [{ value: values.location, label: `${values.location} (no longer free)` }]
+      : []),
     ...freeLocations.map((code) => ({ value: code, label: code })),
   ];
 

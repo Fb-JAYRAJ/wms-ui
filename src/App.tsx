@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthContext';
 import { GuestOnlyRoute, RequireAuth, RoleRoute } from './auth/RouteGuards';
 import { AppShellLayout } from './components/AppShellLayout';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -20,7 +21,7 @@ function RouteFallback() {
   );
 }
 
-export function AppRoutes() {
+function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
@@ -66,9 +67,11 @@ export function AppRoutes() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

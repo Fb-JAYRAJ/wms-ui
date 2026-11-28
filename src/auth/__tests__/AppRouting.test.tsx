@@ -340,6 +340,45 @@ describe('Auth routing, navigation, and shell', () => {
     expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument();
   });
 
+  it('redirects to /map directly when unauthenticated /users attempt logs in as technician', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/health/')) {
+        return jsonResponse(200, { status: 'ok' });
+      }
+      if (url.endsWith('/api/auth/login/')) {
+        return jsonResponse(200, {
+          access: 'tech-access',
+          refresh: 'tech-refresh',
+          user: { id: 3, username: 'demo_technician', role: 'technician' },
+        });
+      }
+      if (url.endsWith('/api/locations/')) {
+        return jsonResponse(200, []);
+      }
+      return jsonResponse(404, { detail: 'Not found', code: 'not_found', field_errors: {} });
+    });
+
+    renderApp('/users');
+    expect(
+      await screen.findByRole('heading', { name: 'Warehouse Management' }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^username/i), {
+      target: { value: 'demo_technician' },
+    });
+    fireEvent.change(screen.getByLabelText(/^password/i), {
+      target: { value: 'secret-pass' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('heading', { name: 'Warehouse Map' })).toBeInTheDocument();
+    const usersCalls = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes('/api/users/'),
+    );
+    expect(usersCalls).toHaveLength(0);
+  });
+
   it('renders a friendly not-found page for unknown authenticated routes', async () => {
     setRefreshToken('refresh-auditor');
     mockAuthenticatedApi('auditor');

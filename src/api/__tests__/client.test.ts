@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   apiClient,
   authApi,
+  refreshAccessToken,
   setUnauthorizedHandler,
+  shuttleApi,
 } from '../client';
 import { ApiError } from '../errors';
 import {
@@ -225,5 +227,57 @@ describe('apiClient', () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('rethrows AbortError directly when a request is cancelled via AbortSignal', async () => {
+    setAccessToken('valid-access');
+    const controller = new AbortController();
+    const abortError = new DOMException('Aborted', 'AbortError');
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      controller.abort();
+      throw abortError;
+    });
+
+    await expect(locationsPromise()).rejects.toThrow(abortError);
+
+    function locationsPromise() {
+      return apiClient.get('/api/locations/', { signal: controller.signal });
+    }
+  });
+
+  it('logs out if refresh endpoint returns an empty access token', async () => {
+    setRefreshToken('valid-refresh');
+    const onUnauthorized = vi.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(jsonResponse(200, {}));
+
+    await expect(refreshAccessToken()).rejects.toBeInstanceOf(ApiError);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(getRefreshToken()).toBeNull();
+  });
+
+  it('returns null from shuttleApi.getStatus on 404 not_found and throws on other errors', async () => {
+    setAccessToken('valid-access');
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        jsonResponse(404, {
+          detail: 'No shuttle record found.',
+          code: 'not_found',
+          field_errors: {},
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(500, {
+          detail: 'Server failure',
+          code: 'server_error',
+          field_errors: {},
+        }),
+      );
+
+    await expect(shuttleApi.getStatus()).resolves.toBeNull();
+    await expect(shuttleApi.getStatus()).rejects.toMatchObject({
+      status: 500,
+      code: 'server_error',
+    });
   });
 });

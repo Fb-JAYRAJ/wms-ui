@@ -70,7 +70,7 @@ export function DashboardPage() {
     refetch,
   } = useQuery({
     queryKey: ['dashboard'],
-    queryFn: () => dashboardApi.getSummary(),
+    queryFn: ({ signal }) => dashboardApi.getSummary({ signal }),
     refetchInterval: 3000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
@@ -186,7 +186,7 @@ export function DashboardPage() {
               aria-label={chartAriaSummary}
               style={{ width: '100%', overflowX: 'auto' }}
             >
-              <div style={{ minWidth: 300, width: '100%', height: 280 }}>
+              <div style={{ minWidth: 460, width: '100%', height: 280 }}>
                 <ResponsiveContainer
                   width="100%"
                   height={280}
@@ -194,7 +194,7 @@ export function DashboardPage() {
                 >
                   <BarChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="dateLabel" />
+                    <XAxis dataKey="dateLabel" interval={0} />
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Legend />

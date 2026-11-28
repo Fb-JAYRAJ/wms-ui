@@ -256,6 +256,24 @@ test.describe.serial('WMS end-to-end workflows', () => {
     await expect(page.getByTestId('dashboard-chart')).toBeVisible();
     await expect(page.getByTestId('dashboard-movements')).toBeVisible();
 
+    await page.getByTestId('nav-shuttle').click();
+    await expect(page.getByRole('heading', { name: 'Shuttle Status' })).toBeVisible();
+    const shuttleApiRes = await request.get(`${getApiBaseUrl()}/api/shuttle/`, {
+      headers: { Authorization: `Bearer ${techAuth.access}` },
+    });
+    if (shuttleApiRes.ok()) {
+      const shuttlePayload = (await shuttleApiRes.json()) as {
+        identifier: string;
+        battery_percent: number;
+      };
+      await expect(page.getByTestId('shuttle-status')).toBeVisible();
+      await expect(page.getByTestId('shuttle-battery')).toContainText(
+        `${shuttlePayload.battery_percent}%`,
+      );
+    } else {
+      await expect(page.getByTestId('shuttle-empty')).toBeVisible();
+    }
+
     const auditorAuth = await apiLogin(request, 'auditor');
     const [freeForForbiddenCheck] = await findFreeLocations(request, techAuth.access, 1);
     const forbiddenRes = await request.post(

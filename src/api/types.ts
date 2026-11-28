@@ -67,6 +67,11 @@ export interface UnloadOperationPayload {
   location: string;
 }
 
+export interface OperationResponse {
+  location: LocationRecord;
+  pallet: PalletRecord;
+}
+
 export interface ShuttleStatus {
   id: number;
   identifier: string;

@@ -545,4 +545,60 @@ describe('MapPage', () => {
       expect(cellB1).toHaveFocus();
     });
   });
+
+  it('keeps preselected destination labelled and blocks submit if another session occupies it before submit', async () => {
+    let locations = makeLocations({});
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/refresh/')) {
+        return jsonResponse(200, { access: 'access-tech' });
+      }
+      if (url.endsWith('/api/auth/me/')) {
+        return jsonResponse(200, {
+          id: 3,
+          username: 'demo_technician',
+          role: 'technician',
+        });
+      }
+      if (url.endsWith('/api/locations/')) {
+        return jsonResponse(200, locations);
+      }
+      return jsonResponse(404, { detail: 'Not found', code: 'not_found', field_errors: {} });
+    });
+
+    const { queryClient } = renderMapAs('technician');
+
+    const cellE1 = await screen.findByTestId('cell-E1');
+    fireEvent.click(cellE1);
+
+    const dialog = await screen.findByTestId('load-dialog');
+    const select = within(dialog).getByTestId('load-location') as HTMLSelectElement;
+    expect(select.value).toBe('E1');
+
+    locations = makeLocations({ E1: { pallet_number: 'PLT-TAKEN' } });
+    await queryClient.refetchQueries({ queryKey: ['locations'] });
+
+    await waitFor(() => {
+      expect(select.value).toBe('E1');
+      expect(select.selectedOptions[0]?.textContent).toBe('E1 (no longer free)');
+    });
+
+    fireEvent.change(within(dialog).getByTestId('load-pallet-number'), {
+      target: { value: 'PLT-MINE' },
+    });
+    fireEvent.change(within(dialog).getByTestId('load-barcode'), {
+      target: { value: 'BC-MINE' },
+    });
+    fireEvent.change(within(dialog).getByTestId('load-item-name'), {
+      target: { value: 'Bolts' },
+    });
+    fireEvent.change(within(dialog).getByTestId('load-quantity'), {
+      target: { value: '5' },
+    });
+    fireEvent.click(within(dialog).getByTestId('load-submit'));
+
+    expect(
+      await within(dialog).findByText('Selected location is not currently free.'),
+    ).toBeInTheDocument();
+  });
 });

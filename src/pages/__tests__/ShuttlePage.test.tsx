@@ -106,6 +106,37 @@ describe('ShuttlePage', () => {
     );
   });
 
+  it('treats 404 not_found from GET /api/shuttle/ as empty state', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/api/auth/refresh/')) {
+        return jsonResponse(200, { access: 'access-tech' });
+      }
+      if (url.endsWith('/api/auth/me/')) {
+        return jsonResponse(200, {
+          id: 3,
+          username: 'demo_technician',
+          role: 'technician',
+        });
+      }
+      if (url.endsWith('/api/shuttle/')) {
+        return jsonResponse(404, {
+          detail: 'No shuttle record found.',
+          code: 'not_found',
+          field_errors: {},
+        });
+      }
+      return jsonResponse(404, { detail: 'Not found', code: 'not_found', field_errors: {} });
+    });
+
+    renderShuttlePage();
+
+    expect(await screen.findByTestId('shuttle-empty')).toHaveTextContent(
+      'No shuttle telemetry is currently available.',
+    );
+    expect(screen.queryByTestId('shuttle-error')).not.toBeInTheDocument();
+  });
+
   it('shows shuttle-error banner if shuttle endpoint fails', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);

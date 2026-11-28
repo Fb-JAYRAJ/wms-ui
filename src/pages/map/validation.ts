@@ -2,12 +2,12 @@ import type { LoadOperationPayload, LocationRecord } from '../../api/types';
 
 export const GRID_COLS = ['A', 'B', 'C', 'D', 'E'] as const;
 export const GRID_ROWS = [1, 2, 3, 4, 5] as const;
-export const LOCATION_CODE_PATTERN = /^[A-E][1-5]$/;
-export const MAX_PALLET_NUMBER_LENGTH = 50;
-export const MAX_BARCODE_LENGTH = 50;
-export const MAX_ITEM_NAME_LENGTH = 120;
-export const MIN_QUANTITY = 1;
-export const MAX_QUANTITY = 100000;
+const LOCATION_CODE_PATTERN = /^[A-E][1-5]$/;
+const MAX_PALLET_NUMBER_LENGTH = 50;
+const MAX_BARCODE_LENGTH = 50;
+const MAX_ITEM_NAME_LENGTH = 120;
+const MIN_QUANTITY = 1;
+const MAX_QUANTITY = 100000;
 
 export interface LoadFormValues {
   pallet_number: string;

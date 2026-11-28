@@ -14,7 +14,7 @@ import type {
   LocationRecord,
   LoginPayload,
   LoginResponse,
-  PalletRecord,
+  OperationResponse,
   RefreshResponse,
   SetPasswordPayload,
   ShuttleStatus,
@@ -96,6 +96,13 @@ export async function refreshAccessToken(): Promise<string> {
         },
         false,
       );
+      if (!data || typeof data.access !== 'string' || !data.access) {
+        throw new ApiError(401, {
+          detail: 'Session expired. Please sign in again.',
+          code: 'token_not_valid',
+          field_errors: {},
+        });
+      }
       setAccessToken(data.access);
       return data.access;
     } catch (error) {
@@ -151,7 +158,13 @@ async function executeRequest<T>(
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
-  } catch {
+  } catch (error) {
+    if (
+      signal?.aborted ||
+      (error instanceof DOMException && error.name === 'AbortError')
+    ) {
+      throw error;
+    }
     throw new ApiError(0, {
       detail: 'Unable to reach the server. Please check your connection.',
       code: 'network_error',
@@ -220,6 +233,10 @@ export const healthApi = {
       .catch(() => undefined),
 };
 
+export interface QueryRequestOptions {
+  signal?: AbortSignal;
+}
+
 export const authApi = {
   login: (payload: LoginPayload) =>
     apiClient.post<LoginResponse>('/api/auth/login/', payload, {
@@ -232,30 +249,47 @@ export const authApi = {
       { refresh },
       { auth: false, skipAuthRefresh: true },
     ),
-  me: () => apiClient.get<AuthUser>('/api/auth/me/'),
+  me: (options?: QueryRequestOptions) =>
+    apiClient.get<AuthUser>('/api/auth/me/', options),
 };
 
 export const dashboardApi = {
-  getSummary: () => apiClient.get<DashboardSummary>('/api/dashboard/'),
+  getSummary: (options?: QueryRequestOptions) =>
+    apiClient.get<DashboardSummary>('/api/dashboard/', options),
 };
 
 export const locationsApi = {
-  list: () => apiClient.get<LocationRecord[]>('/api/locations/'),
+  list: (options?: QueryRequestOptions) =>
+    apiClient.get<LocationRecord[]>('/api/locations/', options),
 };
 
 export const operationsApi = {
   load: (payload: LoadOperationPayload) =>
-    apiClient.post<PalletRecord>('/api/operations/load/', payload),
+    apiClient.post<OperationResponse>('/api/operations/load/', payload),
   unload: (payload: UnloadOperationPayload) =>
-    apiClient.post<PalletRecord>('/api/operations/unload/', payload),
+    apiClient.post<OperationResponse>('/api/operations/unload/', payload),
 };
 
 export const shuttleApi = {
-  getStatus: () => apiClient.get<ShuttleStatus | null>('/api/shuttle/'),
+  getStatus: async (options?: QueryRequestOptions): Promise<ShuttleStatus | null> => {
+    try {
+      return await apiClient.get<ShuttleStatus | null>('/api/shuttle/', options);
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === 404 &&
+        error.code === 'not_found'
+      ) {
+        return null;
+      }
+      throw error;
+    }
+  },
 };
 
 export const usersApi = {
-  list: () => apiClient.get<UserRecord[]>('/api/users/'),
+  list: (options?: QueryRequestOptions) =>
+    apiClient.get<UserRecord[]>('/api/users/', options),
   create: (payload: CreateUserPayload) =>
     apiClient.post<UserRecord>('/api/users/', payload),
   update: (id: number, payload: UpdateUserPayload) =>

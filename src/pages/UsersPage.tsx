@@ -61,7 +61,7 @@ export function UsersPage() {
     refetch,
   } = useQuery({
     queryKey: ['users'],
-    queryFn: () => usersApi.list(),
+    queryFn: ({ signal }) => usersApi.list({ signal }),
   });
 
   async function refreshUsers() {
@@ -146,6 +146,7 @@ export function UsersPage() {
       <NativeSelect
         size="xs"
         aria-label={`Role for ${record.username}`}
+        aria-describedby={isSelf ? `self-guard-${record.username}` : undefined}
         data-testid={`role-select-${record.username}`}
         data={options}
         value={record.role}
@@ -163,7 +164,12 @@ export function UsersPage() {
         <Tooltip label={SELF_GUARD_MESSAGE}>
           <span>{select}</span>
         </Tooltip>
-        <Text size="xs" c="gray.7" data-testid={`self-guard-${record.username}`}>
+        <Text
+          id={`self-guard-${record.username}`}
+          size="xs"
+          c="gray.7"
+          data-testid={`self-guard-${record.username}`}
+        >
           {SELF_GUARD_MESSAGE}
         </Text>
       </Stack>

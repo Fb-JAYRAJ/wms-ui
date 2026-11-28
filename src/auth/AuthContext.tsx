@@ -49,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     clearTokens();
+    void queryClient.cancelQueries();
     queryClient.clear();
     setSessionMessage(null);
     setUser(null);
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler((reason) => {
       clearTokens();
+      void queryClient.cancelQueries();
       queryClient.clear();
       setUser(null);
       setSessionMessage(

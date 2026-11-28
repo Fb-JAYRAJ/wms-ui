@@ -42,7 +42,7 @@ export function MapPage() {
     refetch,
   } = useQuery({
     queryKey: ['locations'],
-    queryFn: () => locationsApi.list(),
+    queryFn: ({ signal }) => locationsApi.list({ signal }),
     refetchInterval: 3000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
@@ -64,6 +64,9 @@ export function MapPage() {
 
   async function refreshLocations() {
     await queryClient.invalidateQueries({ queryKey: ['locations'] });
+    if (user?.role === 'admin') {
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    }
   }
 
   function openLoadDialog(preselectedLocation = '') {

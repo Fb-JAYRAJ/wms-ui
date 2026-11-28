@@ -15,6 +15,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { healthApi } from '../api/client';
 import { ApiError } from '../api/errors';
 import { useAuth } from '../auth/AuthContext';
+import { canRoleVisitPath } from '../auth/roles';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
 
 interface LocationState {
@@ -92,11 +93,13 @@ export function LoginPage() {
     }, WAKING_NOTICE_DELAY_MS);
 
     try {
-      await login({ username: trimmedUsername, password });
+      const loggedInUser = await login({ username: trimmedUsername, password });
       const state = location.state as LocationState | null;
-      const target = state?.from?.pathname
-        ? `${state.from.pathname}${state.from.search ?? ''}`
-        : '/map';
+      const fromPathname = state?.from?.pathname;
+      const target =
+        fromPathname && canRoleVisitPath(loggedInUser.role, fromPathname)
+          ? `${fromPathname}${state?.from?.search ?? ''}`
+          : '/map';
       navigate(target, { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
@@ -163,7 +166,10 @@ export function LoginPage() {
                   required
                   data-testid="login-username"
                   value={username}
-                  onChange={(event) => setUsername(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setUsername(event.currentTarget.value);
+                    setFieldErrors((prev) => ({ ...prev, username: [] }));
+                  }}
                   error={fieldErrors.username?.[0]}
                 />
                 <PasswordInput
@@ -173,7 +179,10 @@ export function LoginPage() {
                   required
                   data-testid="login-password"
                   value={password}
-                  onChange={(event) => setPassword(event.currentTarget.value)}
+                  onChange={(event) => {
+                    setPassword(event.currentTarget.value);
+                    setFieldErrors((prev) => ({ ...prev, password: [] }));
+                  }}
                   error={fieldErrors.password?.[0]}
                 />
                 <Button

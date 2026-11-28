@@ -140,6 +140,7 @@ export function CreateUserModal({
 
               <TextInput
                 label="Username"
+                description="Up to 150 characters (letters, digits, @ . + - _)."
                 name="username"
                 required
                 data-autofocus
@@ -154,6 +155,7 @@ export function CreateUserModal({
 
               <PasswordInput
                 label="Password"
+                description="12–128 characters, no whitespace."
                 name="password"
                 required
                 data-testid="create-user-password"

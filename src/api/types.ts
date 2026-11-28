@@ -27,6 +27,45 @@ export interface ApiErrorShape {
   field_errors: Record<string, string[]>;
 }
 
+export interface PalletUserRef {
+  id: number;
+  username: string;
+}
+
+export interface PalletRecord {
+  id: number;
+  pallet_number: string;
+  barcode: string;
+  item_name: string;
+  quantity: number;
+  location: string;
+  status: 'stored' | 'unloaded' | string;
+  loaded_at: string;
+  unloaded_at: string | null;
+  loaded_by: PalletUserRef | string | null;
+  unloaded_by: PalletUserRef | string | null;
+}
+
+export interface LocationRecord {
+  code: string;
+  row: number;
+  col: string;
+  is_transfer_point: boolean;
+  pallet: PalletRecord | null;
+}
+
+export interface LoadOperationPayload {
+  pallet_number: string;
+  barcode: string;
+  item_name: string;
+  quantity: number;
+  location: string;
+}
+
+export interface UnloadOperationPayload {
+  location: string;
+}
+
 export interface DashboardHistoryPoint {
   date: string;
   occupied: number;

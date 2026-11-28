@@ -41,8 +41,9 @@ npm test        # Runs Vitest unit and component tests
   - Typed API client JWT attachment, single-flight `401` token refresh + retry, and automatic logout on refresh failure
   - `sessionStorage` safe `try/catch` handling when storage throws
   - Login validation/error display, role-based navigation links, forbidden-route redirects to `/map`, header identity, and logout
+  - Warehouse map 5×5 grid rendering (`A1` transfer point, `Free`, `Occupied`, legend), role-gated controls (auditor read-only vs technician/admin load & unload), client-side load validation, `409` conflict/`field_errors` display, unload confirmation & `409 location_empty` refresh, last-good-map retention on fetch failure, `Asia/Kolkata` timestamp formatting, and dialog focus return
 - **Verified against live local API (`http://127.0.0.1:8000`)**:
-  - CORS preflight for `http://127.0.0.1:5173` and login + `/api/auth/me/` for `admin`, `auditor`, and `technician`
+  - CORS preflight for `http://127.0.0.1:5173`, login + `/api/auth/me/` for `admin`, `auditor`, and `technician`, `GET /api/locations/`, and `409` payloads on `/api/operations/load/` and `/api/operations/unload/`
 - **Currently untested / deferred**:
-  - Live interactive browser login via Chrome (Playwright Chromium E2E suite deferred; `playwright-report` / `test-results` gitignored)
-  - Full warehouse map grid operations, load/unload dialogs, shuttle details, full dashboard inspection, and user management CRUD (stubbed routes in this milestone)
+  - Automated Playwright Chromium E2E suite against live UI + API servers (deferred; `playwright-report` / `test-results` gitignored) and 360px visual layout/polling in a live Chrome viewport (verified via CSS rules + jsdom component tests; requires Chrome remote debugging or Playwright)
+  - Shuttle status page, full dashboard inspection tables, and user management CRUD (stubbed routes in this milestone)

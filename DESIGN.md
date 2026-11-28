@@ -28,6 +28,13 @@ This document records initial architectural choices and ambiguity resolutions fo
   - Direct visits to a forbidden route (e.g. a technician navigating to `/users` or `/dashboard`) redirect immediately to `/map` as required, rather than showing a dead-end 403 screen.
   - Because `react-router` handles client-side routing cleanly on `BrowserRouter`, authenticated users visiting `/login` redirect to `/map` (or their allowed target).
 
-## 5. Responsive Shell & Deferred Feature Work
-- Built with Mantine `AppShell` (`Navbar` collapsible via `Burger` on mobile viewports), displaying current `username`, `role` badge, and a `Logout` button in the header.
-- **Deferred work**: Full interactive warehouse 5x5 map, load/unload dialogs, shuttle polling details, full auditor dashboard tables, user administration CRUD, and Chromium Playwright end-to-end tests are deferred to subsequent feature milestones.
+## 5. Responsive Shell & Warehouse Map Decisions
+- **Shell**: Built with Mantine `AppShell` (`Navbar` collapsible via `Burger` on mobile viewports), displaying current `username`, `role` badge, and a `Logout` button in the header.
+- **Warehouse Map (`src/pages/MapPage.tsx`)**:
+  - Uses a 5×5 CSS grid (`A–E` columns across, `1–5` rows down) with explicit row/column labels, `minmax(0, 1fr)` columns, and truncated pallet numbers so 360px screens fit without horizontal overflow.
+  - `A1` is rendered as a non-interactive `<div>` (`Transfer point`, blue dashed styling) so it is never clickable for load or unload.
+  - Free storage cells are green (`Free`); occupied storage cells are red (`Occupied` + pallet number). For `technician` and `admin`, both occupied and free storage cells render as `<button>` controls (free cells open the Load dialog preselected to that location; occupied cells open the Details dialog). Keeping `<button>` across occupied/free transitions preserves DOM identity for Mantine `returnFocus`. For `auditor`, free cells are non-interactive `<div>` elements and no Load/Unload controls are rendered.
+  - Polling runs via TanStack Query `refetchInterval: 3000`, `refetchIntervalInBackground: false`, and `refetchOnWindowFocus: true`. When a background poll fails, the last known grid remains rendered beneath the error banner.
+  - Destination selection in the Load dialog uses `NativeSelect` listing only currently free storage bays (`A1` excluded) so keyboard navigation, mobile pickers, and standard `<select>` automation work natively.
+  - If `POST /api/operations/unload/` fails with `409 location_empty`, the details dialog retains a snapshot of the pallet while refreshing the grid so the conflict error stays visible until dismissed.
+- **Deferred work**: Shuttle status details, full auditor dashboard tables/details, user administration CRUD, and Chromium Playwright end-to-end tests are deferred to subsequent feature milestones.

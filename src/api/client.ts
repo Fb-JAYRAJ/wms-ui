@@ -9,9 +9,13 @@ import {
 import type {
   AuthUser,
   DashboardSummary,
+  LoadOperationPayload,
+  LocationRecord,
   LoginPayload,
   LoginResponse,
+  PalletRecord,
   RefreshResponse,
+  UnloadOperationPayload,
 } from './types';
 
 export interface RequestOptions {
@@ -214,4 +218,15 @@ export const authApi = {
 
 export const dashboardApi = {
   getSummary: () => apiClient.get<DashboardSummary>('/api/dashboard/'),
+};
+
+export const locationsApi = {
+  list: () => apiClient.get<LocationRecord[]>('/api/locations/'),
+};
+
+export const operationsApi = {
+  load: (payload: LoadOperationPayload) =>
+    apiClient.post<PalletRecord>('/api/operations/load/', payload),
+  unload: (payload: UnloadOperationPayload) =>
+    apiClient.post<PalletRecord>('/api/operations/unload/', payload),
 };

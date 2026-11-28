@@ -1,4 +1,5 @@
 export type UserRole = 'admin' | 'auditor' | 'technician';
+export type AssignableUserRole = 'auditor' | 'technician';
 
 export interface AuthUser {
   id: number;
@@ -66,10 +67,37 @@ export interface UnloadOperationPayload {
   location: string;
 }
 
+export interface ShuttleStatus {
+  id: number;
+  identifier: string;
+  status: string;
+  battery_percent: number;
+  updated_at: string;
+}
+
 export interface DashboardHistoryPoint {
   date: string;
   occupied: number;
   free: number;
+}
+
+export interface MovementRecord {
+  id: number;
+  pallet: number;
+  type: 'load' | 'unload' | string;
+  location_code: string;
+  user: PalletUserRef | string | null;
+  created_at: string;
+  pallet_number: string;
+  barcode?: string;
+  item_name?: string;
+  quantity?: number;
+}
+
+export interface PalletsSummary {
+  total_stored_units?: number;
+  distinct_items?: number;
+  oldest_stored_pallet?: PalletRecord | null;
 }
 
 export interface DashboardSummary {
@@ -77,6 +105,29 @@ export interface DashboardSummary {
   occupied: number;
   free: number;
   history: DashboardHistoryPoint[];
-  recent_movements: unknown[];
-  pallets_summary: Record<string, unknown>;
+  recent_movements: MovementRecord[];
+  pallets_summary: PalletsSummary;
+}
+
+export interface UserRecord {
+  id: number;
+  username: string;
+  role: UserRole;
+  is_active: boolean;
+  date_joined?: string;
+}
+
+export interface CreateUserPayload {
+  username: string;
+  password: string;
+  role: AssignableUserRole;
+}
+
+export interface UpdateUserPayload {
+  role?: AssignableUserRole;
+  is_active?: boolean;
+}
+
+export interface SetPasswordPayload {
+  password: string;
 }

@@ -8,6 +8,7 @@ import {
 } from './tokenStorage';
 import type {
   AuthUser,
+  CreateUserPayload,
   DashboardSummary,
   LoadOperationPayload,
   LocationRecord,
@@ -15,7 +16,11 @@ import type {
   LoginResponse,
   PalletRecord,
   RefreshResponse,
+  SetPasswordPayload,
+  ShuttleStatus,
   UnloadOperationPayload,
+  UpdateUserPayload,
+  UserRecord,
 } from './types';
 
 export interface RequestOptions {
@@ -229,4 +234,18 @@ export const operationsApi = {
     apiClient.post<PalletRecord>('/api/operations/load/', payload),
   unload: (payload: UnloadOperationPayload) =>
     apiClient.post<PalletRecord>('/api/operations/unload/', payload),
+};
+
+export const shuttleApi = {
+  getStatus: () => apiClient.get<ShuttleStatus | null>('/api/shuttle/'),
+};
+
+export const usersApi = {
+  list: () => apiClient.get<UserRecord[]>('/api/users/'),
+  create: (payload: CreateUserPayload) =>
+    apiClient.post<UserRecord>('/api/users/', payload),
+  update: (id: number, payload: UpdateUserPayload) =>
+    apiClient.patch<UserRecord>(`/api/users/${id}/`, payload),
+  setPassword: (id: number, payload: SetPasswordPayload) =>
+    apiClient.post<void>(`/api/users/${id}/set-password/`, payload),
 };

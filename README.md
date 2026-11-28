@@ -42,8 +42,10 @@ npm test        # Runs Vitest unit and component tests
   - `sessionStorage` safe `try/catch` handling when storage throws
   - Login validation/error display, role-based navigation links, forbidden-route redirects to `/map`, header identity, and logout
   - Warehouse map 5×5 grid rendering (`A1` transfer point, `Free`, `Occupied`, legend), role-gated controls (auditor read-only vs technician/admin load & unload), client-side load validation, `409` conflict/`field_errors` display, unload confirmation & `409 location_empty` refresh, last-good-map retention on fetch failure, `Asia/Kolkata` timestamp formatting, and dialog focus return
+  - Shuttle status rendering (identifier, status text badge, battery progress + percentage), empty state, and error handling
+  - Auditor dashboard cards, 7-day `Asia/Kolkata` chart accessible summary & caption, pallets summary, recent movements table, and error banner
+  - Admin users table + mobile card collapse, create-user validation & API `field_errors`, deactivate confirmation, reactivate, set-password, and safeguard error display (`self_deactivation`, `self_role_change`, `last_active_admin`)
 - **Verified against live local API (`http://127.0.0.1:8000`)**:
-  - CORS preflight for `http://127.0.0.1:5173`, login + `/api/auth/me/` for `admin`, `auditor`, and `technician`, `GET /api/locations/`, and `409` payloads on `/api/operations/load/` and `/api/operations/unload/`
+  - CORS preflight for `http://127.0.0.1:5173`, login + `/api/auth/me/` for `admin`, `auditor`, and `technician`, `GET /api/locations/`, `GET /api/shuttle/`, `GET /api/dashboard/`, `GET /api/users/`, and live validation/safeguard responses (`409` load/unload conflicts, `400 self_deactivation`, `400 self_role_change`, `400 password_too_short`, `400 unique`)
 - **Currently untested / deferred**:
-  - Automated Playwright Chromium E2E suite against live UI + API servers (deferred; `playwright-report` / `test-results` gitignored) and 360px visual layout/polling in a live Chrome viewport (verified via CSS rules + jsdom component tests; requires Chrome remote debugging or Playwright)
-  - Shuttle status page, full dashboard inspection tables, and user management CRUD (stubbed routes in this milestone)
+  - Automated Playwright Chromium E2E suite against live UI + API servers (deferred; `playwright-report` / `test-results` gitignored) and live Chrome visual/360px/polling verification (Chrome remote debugging was unavailable; verified via CSS rules, responsive containers, and jsdom component tests)

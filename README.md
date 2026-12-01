@@ -85,11 +85,12 @@ Open `http://127.0.0.1:5173` and sign in using the `EVAL_*` demo credentials.
 
 ### Running Tests
 
-Playwright does not start servers (`webServer` is intentionally omitted in `playwright.config.ts`). With both local servers running and the six `EVAL_*` variables exported (plus optional `UI_BASE_URL`, `API_BASE_URL`, `PLAYWRIGHT_JSON_OUTPUT_FILE`):
+Playwright does not start servers (`webServer` is intentionally omitted in `playwright.config.ts`) and does not auto-load `.env.local` (`manage.py seed_demo` also reads only process environment variables). Ensure both local servers use the same database (`SQLITE_PATH` or default `wms-api/db.sqlite3`), re-run `python manage.py seed_demo` whenever `EVAL_*` credentials change (otherwise login fails with `401`), and export the matching six `EVAL_*` variables in the shell before running Playwright (for example `set -a && . ./.env.local && set +a`):
 
 ```bash
-npm run test:unit   # Vitest unit/component suite
-npm test            # Playwright Chromium suite (list + full JSON report)
+set -a && . ./.env.local && set +a   # If using local credentials in .env.local
+npm run test:unit                    # Vitest unit/component suite
+npm test                             # Playwright Chromium suite (list + full JSON report)
 ```
 
 ### Real Run Results (`2026-11-28`)
